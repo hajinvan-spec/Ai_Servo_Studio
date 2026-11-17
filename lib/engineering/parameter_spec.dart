@@ -134,6 +134,7 @@ List<EditableParameter> editableParameters(SigmaCatalog catalog, int axis) {
     final spec = findParameterSpec(catalog.axes[axis], parameter);
     final value = parameter.values[axis];
     if (spec != null &&
+        value.register == null &&
         !value.hasDescription &&
         spec.readRaw(value.raw) != null &&
         counts[parameter.number.toUpperCase()] == 1) {
@@ -163,13 +164,6 @@ SigmaCatalog editOfflineParameter(
   final values = [...parameter.values];
   values[axis] = SigmaValue.fromCell(input.trim());
   final parameters = [...catalog.parameters];
-  parameters[row] = SigmaParameter(
-    number: parameter.number,
-    name: parameter.name,
-    unit: parameter.unit,
-    marker: parameter.marker,
-    group: parameter.group,
-    values: values,
-  );
+  parameters[row] = parameter.withValues(values);
   return SigmaCatalog(axes: catalog.axes, parameters: parameters);
 }

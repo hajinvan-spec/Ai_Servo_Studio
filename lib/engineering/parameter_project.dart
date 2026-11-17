@@ -34,10 +34,19 @@ class ParameterProject {
   final int candidateAxis;
 
   String encode() {
-    Map<String, String> encodeSnapshot(ParameterSnapshot snapshot) => {
-      'source': snapshot.source,
-      'csv': snapshot.toCsv(),
-    };
+    Map<String, Object> encodeSnapshot(ParameterSnapshot snapshot) {
+      final registers = <List<int>>[
+        for (final (row, parameter) in snapshot.catalog.parameters.indexed)
+          for (final (axis, value) in parameter.values.indexed)
+            if (value.register case final info?)
+              [row, axis, info.sizeBytes, info.btoFlag],
+      ];
+      return {
+        'source': snapshot.source,
+        'csv': snapshot.toCsv(),
+        if (registers.isNotEmpty) 'backupRegisters': registers,
+      };
+    }
 
     return jsonEncode({
       'format': 'ai-servo-studio',
@@ -89,9 +98,50 @@ class ParameterProject {
   static ParameterSnapshot _decodeSnapshot(Object? data) {
     if (data case {'source': final String source, 'csv': final String csvText}
         when source.trim().isNotEmpty) {
-      return ParameterSnapshot(source, parseSigmaCsv(utf8.encode(csvText)));
+      final catalog = parseSigmaCsv(utf8.encode(csvText));
+      final info = (data as Map)['backupRegisters'];
+      if (info == null) return ParameterSnapshot(source, catalog);
+      return ParameterSnapshot(source, _restoreRegisters(catalog, info));
     }
     throw const FormatException('프로젝트에서 CSV 스냅샷을 읽을 수 없습니다.');
+  }
+
+  static SigmaCatalog _restoreRegisters(SigmaCatalog catalog, Object fields) {
+    const invalid = FormatException('프로젝트의 백업 레지스터 메타데이터가 유효하지 않습니다.');
+    if (fields is! List) throw invalid;
+    final rows = <int, List<SigmaValue>>{};
+    final seen = <(int, int)>{};
+    for (final field in fields) {
+      if (field case [int row, int axis, int size, int flag]
+          when row >= 0 &&
+              row < catalog.parameters.length &&
+              axis >= 0 &&
+              axis < catalog.axes.length &&
+              const {1, 2, 4}.contains(size) &&
+              const {0, 1}.contains(flag) &&
+              seen.add((row, axis))) {
+        final values = rows.putIfAbsent(
+          row,
+          () => [...catalog.parameters[row].values],
+        );
+        values[axis] = SigmaValue.fromCell(
+          values[axis].csvText,
+          register: (sizeBytes: size, btoFlag: flag),
+        );
+      } else {
+        throw invalid;
+      }
+    }
+    return SigmaCatalog(
+      axes: catalog.axes,
+      parameters: [
+        for (final (row, parameter) in catalog.parameters.indexed)
+          if (rows[row] case final values?)
+            parameter.withValues(values)
+          else
+            parameter,
+      ],
+    );
   }
 }
 
@@ -154,7 +204,9 @@ List<ParameterDifference> compareParameterAxes(
           when p.unit != q.unit || p.name != q.name || p.marker != q.marker =>
         ParameterDifferenceKind.metadata,
       _ when oldValue!.raw != newValue!.raw => ParameterDifferenceKind.value,
-      _ when oldValue.csvText != newValue.csvText =>
+      _
+          when oldValue.csvText != newValue.csvText ||
+              oldValue.register != newValue.register =>
         ParameterDifferenceKind.metadata,
       _ => null,
     };

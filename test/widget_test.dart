@@ -60,6 +60,110 @@ Future<void> _openTool(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets(
+    'opens a native USRS backup from Home and shows its stored register',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1160, 720);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final dir = Directory.systemTemp.createTempSync('servo-usrs-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/test.usrs')
+        ..writeAsStringSync(
+          'File-Spec,2\nFileType,User Parameters Data File\nSERVO-TYPE,SGD7S-120A20A\n'
+          'AXIS-NUM,1\nUserPrmCnt,1\nUserPrm,880,17,2,1\n',
+        );
+      const channel = MethodChannel('plugins.flutter.io/file_selector');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => [file.path]);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await tester.pumpWidget(const ServoStudioApp());
+      await _waitForCsv(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Open a parameter file.'));
+        await tester.pump();
+      });
+      await _waitForCsv(tester);
+      expect(find.text('Pn880'), findsOneWidget);
+      await tester.longPress(find.text('17'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Storage Size  2 bytes'), findsOneWidget);
+      expect(find.textContaining('BTO Flag  1'), findsOneWidget);
+    },
+  );
+
+  testWidgets('overlays two imported records from History in selection order', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1160, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final dir = Directory.systemTemp.createTempSync('servo-overlap-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final files = [
+      for (final name in ['old.csv', 'new.csv'])
+        File('${dir.path}/$name')..writeAsStringSync(
+          [
+            'time_s,speed_rpm',
+            for (var i = 0; i < 10; i++) '$i,${name == 'old.csv' ? 3 : 5}',
+          ].join('\n'),
+        ),
+    ];
+    var opened = 0;
+    const channel = MethodChannel('plugins.flutter.io/file_selector');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => [files[opened++].path],
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(const ServoStudioApp());
+    await _waitForCsv(tester);
+    await _startOffline(tester);
+    await _openFunction(tester, 'Trace');
+    for (var i = 0; i < 2; i++) {
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(WinButton, 'Open'));
+        await tester.pump();
+      });
+      await _waitForCsv(tester);
+    }
+    final boxes = find.byType(Checkbox);
+    await tester.tap(boxes.first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Select at least two records in History.'),
+      findsOneWidget,
+    );
+    await tester.runAsync(() async {
+      await tester.tap(boxes.last);
+      for (
+        var i = 0;
+        i < 200 && find.text('Reference · old.csv').evaluate().isEmpty;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Overlap'), findsOneWidget);
+    expect(find.text('Reference · old.csv'), findsOneWidget);
+    final chart = tester.widget<SignalChart>(
+      find.byWidgetPredicate(
+        (widget) => widget is SignalChart && widget.label == 'Overlap Graph',
+      ),
+    );
+    expect(chart.series.map((curve) => curve.points.first.dy), [3, 5]);
+    expect(chart.independentScales, isFalse);
+  });
+
+  testWidgets(
     'opens the controller gateway from Connect without claiming a device is online',
     (tester) async {
       await tester.pumpWidget(const ServoStudioApp());

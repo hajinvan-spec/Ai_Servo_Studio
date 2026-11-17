@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import '../engineering/sigmawin_trace.dart';
 import '../engineering/step_response.dart';
 import '../engineering/trace_analysis.dart';
+import '../engineering/trace_overlap.dart';
 import '../studio_files.dart';
 import 'signal_chart.dart';
 import 'sigmawin_shell.dart';
 import 'trace_mapping_dialog.dart';
+import 'trace_overlap_panel.dart';
 
 class TraceWorkspace extends StatefulWidget {
   const TraceWorkspace({super.key});
@@ -19,8 +21,6 @@ class TraceWorkspace extends StatefulWidget {
   @override
   State<TraceWorkspace> createState() => _TraceWorkspaceState();
 }
-
-typedef _Capture = ({String name, TraceRecording recording});
 
 class _TraceWorkspaceState extends State<TraceWorkspace> {
   static const _colors = [
@@ -30,8 +30,10 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
     Color(0xFF78D2FF),
   ];
 
-  final _history = <_Capture>[];
-  _Capture? _current;
+  final _history = <TraceCapture>[];
+  final _overlapHistory = <int>[];
+  bool _showOverlap = false;
+  TraceCapture? _current;
   String? _channel;
   TraceAnalysis? _analysis;
   Map<String, List<Offset>> _curves = {};
@@ -92,13 +94,17 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
     await _selectCapture(capture, isNew: true);
   });
 
-  Future<void> _selectCapture(_Capture capture, {bool isNew = false}) async {
+  Future<void> _selectCapture(
+    TraceCapture capture, {
+    bool isNew = false,
+  }) async {
     final channel = capture.recording.channels.keys.first;
     final analysis = await _measure(capture.recording, channel);
     if (!mounted) return;
     setState(() {
       if (isNew) _history.add(capture);
       _current = capture;
+      _showOverlap = false;
       _channel = channel;
       _cursor = null;
       _cursorMode = false;
@@ -144,6 +150,13 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
         Offset(recording.seconds[i] * 1000, signal[i]),
     ];
   }
+
+  void _toggleOverlap(int index) => setState(() {
+    if (!_overlapHistory.remove(index) && _overlapHistory.length < 10) {
+      _overlapHistory.add(index);
+    }
+    _showOverlap = _overlapHistory.isNotEmpty;
+  });
 
   void _toggle(String name) => setState(() {
     if (_curves.containsKey(name)) {
@@ -250,7 +263,11 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
                 WinButton(
                   'Save to CSV',
                   icon: Icons.save_alt,
-                  onPressed: !_busy && _current != null && supportsDesktopSave
+                  onPressed:
+                      !_busy &&
+                          !_showOverlap &&
+                          _current != null &&
+                          supportsDesktopSave
                       ? _saveCsv
                       : null,
                 ),
@@ -258,13 +275,15 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
                 WinButton(
                   'Measurement Conditions',
                   icon: Icons.info_outline,
-                  onPressed: _current == null ? null : _conditions,
+                  onPressed: _current == null || _showOverlap
+                      ? null
+                      : _conditions,
                 ),
                 const SizedBox(width: 4),
                 WinButton(
                   _fft ? 'Trace Graph' : 'FFT',
                   icon: Icons.show_chart,
-                  onPressed: _current == null
+                  onPressed: _current == null || _showOverlap
                       ? null
                       : () => setState(() => _fft = !_fft),
                 ),
@@ -283,6 +302,20 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
                 children: [
                   if (wide && _showHistory) _historyPanel(),
                   Expanded(child: _graph(wide)),
+                  if (!wide)
+                    PopupMenuButton<int>(
+                      tooltip: 'Trace History',
+                      enabled: _history.isNotEmpty,
+                      onSelected: _toggleOverlap,
+                      itemBuilder: (_) => [
+                        for (final (i, capture) in _history.indexed)
+                          CheckedPopupMenuItem(
+                            value: i,
+                            checked: _overlapHistory.contains(i),
+                            child: Text(capture.name),
+                          ),
+                      ],
+                    ),
                 ],
               );
             },
@@ -326,22 +359,48 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
         ),
         const Divider(height: 7),
         const Text('Import File', style: TextStyle(fontSize: 11)),
-        for (final capture in _history)
+        for (final (index, capture) in _history.indexed)
           Material(
             color: identical(capture.recording, _current?.recording)
                 ? activeCyan
                 : Colors.white,
-            child: InkWell(
-              onTap: _busy ? null : () => _run(() => _selectCapture(capture)),
-              child: Padding(
-                padding: const EdgeInsets.all(5),
-                child: Text(
-                  capture.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 29,
+                  child: Checkbox(
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    value: _overlapHistory.contains(index),
+                    onChanged:
+                        !_overlapHistory.contains(index) &&
+                            _overlapHistory.length >= 10
+                        ? null
+                        : (_) => _toggleOverlap(index),
+                    semanticLabel: 'Overlap ${capture.name}',
+                  ),
                 ),
-              ),
+                if (_overlapHistory.firstOrNull == index)
+                  const Tooltip(
+                    message: 'Overlap reference',
+                    child: Icon(Icons.flag, size: 12),
+                  ),
+                Expanded(
+                  child: InkWell(
+                    onTap: _busy
+                        ? null
+                        : () => _run(() => _selectCapture(capture)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: Text(
+                        capture.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -368,8 +427,27 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
                     onTap: () => setState(() => _showHistory = true),
                     child: const Icon(Icons.chevron_right, size: 19),
                   ),
-                const Text('Import File', style: TextStyle(fontSize: 12)),
-                if (capture != null)
+                InkWell(
+                  onTap: () => setState(() => _showOverlap = false),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Import File', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
+                if (_overlapHistory.isNotEmpty)
+                  InkWell(
+                    onTap: () => setState(() => _showOverlap = true),
+                    child: ColoredBox(
+                      color: _showOverlap
+                          ? activeCyan
+                          : const Color(0xFFD3D3D3),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('Overlap', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  ),
+                if (capture != null && !_showOverlap)
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(left: 10),
@@ -383,7 +461,15 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
               ],
             ),
           ),
-          if (capture == null || analysis == null)
+          if (_showOverlap)
+            Expanded(
+              child: TraceOverlapPanel(
+                captures: [
+                  for (final index in _overlapHistory) _history[index],
+                ],
+              ),
+            )
+          else if (capture == null || analysis == null)
             const Expanded(
               child: Center(
                 child: Text(
@@ -488,7 +574,7 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
     );
   }
 
-  Widget _channelControls(_Capture capture) => Container(
+  Widget _channelControls(TraceCapture capture) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     color: const Color(0xFF383838),
     child: Column(

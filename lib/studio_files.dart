@@ -7,6 +7,22 @@ const csvFiles = XTypeGroup(
   uniformTypeIdentifiers: ['public.comma-separated-values-text'],
 );
 
+const _parameterFiles = XTypeGroup(
+  label: 'Parameter CSV / USRS',
+  extensions: ['csv', 'usrs'],
+  uniformTypeIdentifiers: ['public.comma-separated-values-text'],
+);
+
+const _iosParameterFiles = XTypeGroup(
+  label: 'Parameter CSV / USRS',
+  uniformTypeIdentifiers: ['public.data'],
+);
+
+List<XTypeGroup> get parameterFileTypes =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? const [_iosParameterFiles]
+    : const [_parameterFiles];
+
 const projectFiles = XTypeGroup(
   label: 'AI Servo Studio',
   extensions: ['json'],

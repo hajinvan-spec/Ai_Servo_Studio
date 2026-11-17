@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'engineering/parameter_file.dart';
 import 'engineering/parameter_project.dart';
 import 'sigma_csv.dart';
 import 'studio_files.dart';
@@ -97,7 +98,7 @@ class _StudioShellState extends State<_StudioShell> {
       _error = null;
     });
     try {
-      final file = await openFile(acceptedTypeGroups: const [csvFiles]);
+      final file = await openFile(acceptedTypeGroups: parameterFileTypes);
       if (file == null) return;
       await _loadSnapshot(file.name, await file.readAsBytes());
       if (mounted) _open(_Document.parameters);
@@ -109,7 +110,10 @@ class _StudioShellState extends State<_StudioShell> {
   }
 
   Future<void> _loadSnapshot(String source, Uint8List bytes) async {
-    final catalog = await compute(parseSigmaCsv, bytes);
+    final catalog = await compute(parseParameterFile, (
+      name: source,
+      bytes: bytes,
+    ));
     if (!mounted) return;
     setState(() {
       _snapshot = ParameterSnapshot(source, catalog);

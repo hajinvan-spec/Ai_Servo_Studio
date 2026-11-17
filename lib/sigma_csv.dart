@@ -45,13 +45,26 @@ class SigmaParameter {
   final String group;
   final List<SigmaValue> values;
 
+  SigmaParameter withValues(List<SigmaValue> values) => SigmaParameter(
+    number: number,
+    name: name,
+    unit: unit,
+    marker: marker,
+    group: group,
+    values: values,
+  );
+
   late final String searchText = [number, name, unit].join(' ').toLowerCase();
 }
 
+typedef BackupRegister = ({int sizeBytes, int btoFlag});
+
 class SigmaValue {
-  SigmaValue.fromCell(this.csvText) : _separator = csvText.indexOf('：');
+  SigmaValue.fromCell(this.csvText, {this.register})
+    : _separator = csvText.indexOf('：');
 
   final String csvText;
+  final BackupRegister? register;
   final int _separator;
 
   late final String searchText = csvText.toLowerCase();

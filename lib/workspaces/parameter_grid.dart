@@ -206,8 +206,13 @@ class _ParameterGridState extends State<ParameterGrid> {
               '${axis.model}  ·  ${axis.name}',
               'Unit  ${parameter.unit}',
               'Raw value  ${value.raw}',
-              'Description  ${value.display}',
-              'CSV  ${value.csvText}',
+              if (value.register case final register?) ...[
+                'Storage Size  ${register.sizeBytes} bytes',
+                'BTO Flag  ${register.btoFlag}',
+              ] else ...[
+                'Description  ${value.display}',
+                'CSV  ${value.csvText}',
+              ],
               if (spec != null) ...[
                 'Input Range  ${spec.minRaw}–${spec.maxRaw}',
                 'Default Setting  ${spec.defaultRaw}',
@@ -254,7 +259,9 @@ class _ParameterGridState extends State<ParameterGrid> {
                       if (catalog == null)
                         const Expanded(
                           child: Center(
-                            child: Text('Open a parameter CSV from Import.'),
+                            child: Text(
+                              'Open a parameter CSV or USRS from Import.',
+                            ),
                           ),
                         )
                       else ...[
@@ -845,6 +852,8 @@ class _ParameterGridState extends State<ParameterGrid> {
         'Default Setting: ${spec.defaultRaw}',
         if (displayRaw != null) 'Setting: ${spec.toPhysical(displayRaw)}',
       ],
+      if (value.register case final register?)
+        'USRS · ${register.sizeBytes} bytes · BTO Flag ${register.btoFlag}',
       if (value.csvText.isNotEmpty) value.csvText,
     ].join('\n');
     final selectedCell = row == selected && axisIndex == widget.axis;

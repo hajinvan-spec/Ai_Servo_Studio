@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engineering/parameter_file.dart';
 import '../engineering/parameter_project.dart';
 import '../engineering/parameter_spec.dart';
 import '../sigma_csv.dart';
@@ -101,9 +102,12 @@ class ProjectWorkspaceState extends State<ProjectWorkspace> {
   }
 
   Future<void> _loadSnapshot(bool baseline) async => _run(() async {
-    final file = await openFile(acceptedTypeGroups: const [csvFiles]);
+    final file = await openFile(acceptedTypeGroups: parameterFileTypes);
     if (file == null) return;
-    final catalog = await compute(parseSigmaCsv, await file.readAsBytes());
+    final catalog = await compute(parseParameterFile, (
+      name: file.name,
+      bytes: await file.readAsBytes(),
+    ));
     if (mounted) {
       setState(
         () => _setSnapshot(ParameterSnapshot(file.name, catalog), baseline),
@@ -336,7 +340,7 @@ class ProjectWorkspaceState extends State<ProjectWorkspace> {
               children: [
                 OutlinedButton(
                   onPressed: _busy ? null : () => _loadSnapshot(baseline),
-                  child: const Text('CSV 선택'),
+                  child: const Text('CSV / USRS 선택'),
                 ),
                 TextButton(
                   onPressed: _busy || activeSnapshot == null
@@ -385,7 +389,11 @@ class ProjectWorkspaceState extends State<ProjectWorkspace> {
     };
     String cell(SigmaParameter? row, SigmaValue? value) {
       if (row == null || value == null) return '—';
-      final contents = value.csvText.isEmpty ? '빈 셀' : value.csvText;
+      final raw = value.csvText.isEmpty ? '빈 셀' : value.csvText;
+      final register = value.register;
+      final contents = register == null
+          ? raw
+          : '$raw · ${register.sizeBytes} B · BTO ${register.btoFlag}';
       if (difference.kind != ParameterDifferenceKind.metadata) return contents;
       return '${row.name} · ${row.unit.isEmpty ? '단위 미지정' : row.unit}'
           '${row.marker.isEmpty ? '' : ' · ${row.marker}'} · $contents';
