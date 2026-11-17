@@ -11,3 +11,14 @@ const projectFiles = XTypeGroup(
   extensions: ['json'],
   uniformTypeIdentifiers: ['public.json'],
 );
+
+const traceFiles = XTypeGroup(
+  label: 'Trace CSV / STD',
+  extensions: ['csv', 'std'],
+  uniformTypeIdentifiers: ['public.comma-separated-values-text'],
+);
+
+const iosTraceFiles = XTypeGroup(
+  label: 'Trace CSV / STD',
+  uniformTypeIdentifiers: ['public.data'],
+);

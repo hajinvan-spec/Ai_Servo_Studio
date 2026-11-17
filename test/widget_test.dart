@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ai_servo_studio/engineering/parameter_project.dart';
+import 'package:ai_servo_studio/engineering/trace_analysis.dart';
 import 'package:ai_servo_studio/main.dart';
 import 'package:ai_servo_studio/sigma_csv.dart';
 import 'package:flutter/foundation.dart';
@@ -21,10 +22,12 @@ class _EmptyAssetBundle extends CachingAssetBundle {
 Future<void> _waitForCsv(WidgetTester tester) async {
   await tester.pump();
   await tester.runAsync(() async {
-    while (find.byType(LinearProgressIndicator).evaluate().isNotEmpty) {
+    for (var i = 0; i < 300; i++) {
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) return;
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
     }
+    fail('CSV operation did not finish');
   });
   await tester.pumpAndSettle();
 }
@@ -175,7 +178,7 @@ void main() {
     await tester.tap(find.text('트레이스'));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('트레이스 CSV 열기'));
+      await tester.tap(find.text('트레이스 파일 열기'));
       await tester.pump();
     });
     await _waitForCsv(tester);
@@ -192,4 +195,111 @@ void main() {
     expect(find.text('감쇠비 0.70'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'validates edits and creates a candidate without a source CSV write',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1160, 850);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const ServoStudioApp());
+      await _waitForCsv(tester);
+      await tester.tap(find.text('프로젝트'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('현재 파라미터 사용').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('비교값 편집'));
+      await tester.pumpAndSettle();
+      final entry = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      expect(find.text('환산값 40.0 Hz'), findsOneWidget);
+      await tester.enterText(entry, '9');
+      await tester.pumpAndSettle();
+      expect(find.text('원본값은 10~20000 범위여야 합니다.'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, '비교 스냅샷에 반영'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(entry, '500');
+      await tester.pumpAndSettle();
+      expect(find.text('환산값 50.0 Hz'), findsOneWidget);
+      await tester.tap(find.text('비교 스냅샷에 반영'));
+      await tester.pumpAndSettle();
+      expect(find.text('차이 1개'), findsOneWidget);
+      expect(find.textContaining('기준  400\n비교  500'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'imports noncanonical trace data using selected columns and units',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1160, 850);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final scratch = Directory.systemTemp.createTempSync(
+        'servo-mapped-trace-test-',
+      );
+      addTearDown(() => scratch.deleteSync(recursive: true));
+      final trace = File('${scratch.path}/trace.csv')
+        ..writeAsStringSync(
+          [
+            'Time,Feedback',
+            for (var i = 0; i < 16; i++) '${i * 2},3',
+          ].join('\n'),
+        );
+      const channel = MethodChannel('plugins.flutter.io/file_selector');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => [trace.path]);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await tester.pumpWidget(const ServoStudioApp());
+      await _waitForCsv(tester);
+      await tester.tap(find.text('트레이스'));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('트레이스 파일 열기'));
+        for (
+          var attempt = 0;
+          attempt < 200 && dialog.evaluate().isEmpty;
+          attempt++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('트레이스 CSV 열 지정'), findsOneWidget);
+      await tester.tap(find.widgetWithText(DropdownButton<int>, '시간 열 선택'));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.text('1 · Time').last);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(
+        find.widgetWithText(DropdownButton<TraceTimeUnit>, '시간 단위 선택'),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.text('ms'));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tap(find.widgetWithText(CheckboxListTile, '2 · Feedback'));
+      await tester.pump();
+      final apply = find.widgetWithText(FilledButton, '가져오기');
+      expect(tester.widget<FilledButton>(apply).onPressed, isNotNull);
+      await tester.runAsync(() async {
+        await tester.tap(apply);
+        await tester.pump(const Duration(milliseconds: 250));
+      });
+      await _waitForCsv(tester);
+      expect(find.text('샘플링  500.0 Hz'), findsOneWidget);
+      expect(find.text('RMS  3.000'), findsOneWidget);
+    },
+  );
 }

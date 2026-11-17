@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engineering/parameter_project.dart';
+import '../engineering/parameter_spec.dart';
 import '../sigma_csv.dart';
 import '../studio_files.dart';
+import 'parameter_edit_dialog.dart';
 
 class ProjectWorkspace extends StatefulWidget {
   const ProjectWorkspace({super.key, required this.activeSnapshot});
@@ -130,6 +132,36 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
     );
   });
 
+  Future<void> _editCandidate(
+    ParameterSnapshot source,
+    int axis,
+    List<EditableParameter> entries,
+  ) async {
+    final edit = await showDialog<OfflineParameterEdit>(
+      context: context,
+      builder: (context) => ParameterEditDialog(
+        entries: entries,
+        axis: source.catalog.axes[axis],
+        axisIndex: axis,
+      ),
+    );
+    if (!mounted || edit == null) return;
+    final catalog = editOfflineParameter(
+      source.catalog,
+      axis,
+      edit.row,
+      edit.raw,
+    );
+    setState(() {
+      _candidate = ParameterSnapshot(
+        _candidate == null ? '${source.source} (편집본)' : source.source,
+        catalog,
+      );
+      _candidateAxis = axis;
+      _compare();
+    });
+  }
+
   Future<void> _exportCsv(ParameterSnapshot snapshot) => _run(() async {
     await _writeDocument(
       type: csvFiles,
@@ -240,6 +272,11 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
   Widget _snapshotCard({required bool baseline, required bool canExport}) {
     final snapshot = baseline ? _baseline : _candidate;
     final activeSnapshot = widget.activeSnapshot;
+    final editSource = baseline ? null : _candidate ?? _baseline;
+    final editAxis = _candidate == null ? _baselineAxis : _candidateAxis;
+    final entries = editSource == null
+        ? const <EditableParameter>[]
+        : editableParameters(editSource.catalog, editAxis);
     return Card.outlined(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -294,6 +331,13 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
                         ),
                   child: const Text('현재 파라미터 사용'),
                 ),
+                if (!baseline && editSource != null)
+                  TextButton(
+                    onPressed: _busy || entries.isEmpty
+                        ? null
+                        : () => _editCandidate(editSource, editAxis, entries),
+                    child: const Text('비교값 편집'),
+                  ),
                 if (canExport && snapshot != null)
                   TextButton(
                     onPressed: _busy ? null : () => _exportCsv(snapshot),

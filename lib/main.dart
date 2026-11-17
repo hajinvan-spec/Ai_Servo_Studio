@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engineering/parameter_project.dart';
+import 'engineering/parameter_spec.dart';
 import 'sigma_csv.dart';
 import 'studio_files.dart';
 import 'workspaces/analysis_workspaces.dart';
@@ -712,6 +713,8 @@ class _ParameterDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spec = findParameterSpec(axis, parameter);
+    final numeric = value.hasDescription ? null : spec?.readRaw(value.raw);
     return ColoredBox(
       color: _panel,
       child: SelectionArea(
@@ -764,6 +767,18 @@ class _ParameterDetails extends StatelessWidget {
             _ValueCard(label: '표시값', text: value.display),
             const SizedBox(height: 10),
             _ValueCard(label: 'CSV 셀', text: value.csvText),
+            if (spec != null) ...[
+              const SizedBox(height: 10),
+              _ValueCard(
+                label: '공식 사양',
+                text: [
+                  if (numeric != null) '환산값 ${spec.toPhysical(numeric)}',
+                  '원본 범위 ${spec.minRaw}~${spec.maxRaw}',
+                  '문서 기본값 ${spec.defaultRaw} (${spec.toPhysical(spec.defaultRaw)})',
+                  parameterSpecSource,
+                ].join('\n'),
+              ),
+            ],
           ],
         ),
       ),

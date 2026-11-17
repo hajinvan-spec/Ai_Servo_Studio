@@ -12,43 +12,118 @@ class TraceRecording {
   final double sampleRateHz;
 }
 
-/// Portable interchange format. Column 1 is time in seconds; channels are numeric.
+enum TraceTimeUnit {
+  seconds('s', 1),
+  milliseconds('ms', 1000),
+  microseconds('µs', 1000000);
+
+  const TraceTimeUnit(this.symbol, this.perSecond);
+  final String symbol;
+  final int perSecond;
+}
+
+typedef TraceCsvMapping = ({
+  int header,
+  int firstSample,
+  int timeColumn,
+  TraceTimeUnit timeUnit,
+  List<int> channels,
+});
+
+class TraceCsvTable {
+  TraceCsvTable._(this.rows);
+
+  final List<List<String>> rows;
+
+  TraceCsvMapping? get portableMapping {
+    final header = rows.indexWhere((row) => !_isBlank(row));
+    if (header < 0 || rows[header].first != 'time_s') return null;
+    return (
+      header: header,
+      firstSample: header + 1,
+      timeColumn: 0,
+      timeUnit: TraceTimeUnit.seconds,
+      channels: [for (var i = 1; i < rows[header].length; i++) i],
+    );
+  }
+}
+
+TraceCsvTable readTraceCsv(Uint8List bytes) {
+  final String text;
+  try {
+    text = utf8.decode(bytes);
+  } on FormatException {
+    throw const FormatException('트레이스 파일을 UTF-8 CSV로 저장한 뒤 다시 여세요.');
+  }
+  final rows = Csv(autoDetect: false, skipEmptyLines: false).decode(text);
+  if (rows.length > 262200) {
+    throw const FormatException('262144개 이하의 샘플을 가져올 수 있습니다.');
+  }
+  if (rows.isEmpty || rows.every(_isBlank)) {
+    throw const FormatException('CSV에 읽을 데이터가 없습니다.');
+  }
+  return TraceCsvTable._([for (final row in rows) row.cast<String>()]);
+}
+
+bool _isBlank(List<dynamic> row) =>
+    row.every((value) => (value as String).trim().isEmpty);
+
+/// Portable interchange format with a leading time_s column.
 TraceRecording parseTraceCsv(Uint8List bytes) {
-  final rows = Csv(
-    autoDetect: false,
-    dynamicTyping: false,
-  ).decode(utf8.decode(bytes));
-  if (rows.length < 9 ||
-      rows.first.length < 2 ||
-      rows.first.first != 'time_s') {
-    throw const FormatException('time_s 헤더, 숫자 채널과 최소 8개의 샘플이 필요합니다.');
+  final table = readTraceCsv(bytes);
+  final mapping = table.portableMapping;
+  if (mapping == null) throw const FormatException('첫 열에 time_s 헤더가 필요합니다.');
+  return mapTraceCsv((table: table, mapping: mapping));
+}
+
+TraceRecording mapTraceCsv(
+  ({TraceCsvTable table, TraceCsvMapping mapping}) input,
+) {
+  final rows = input.table.rows;
+  final mapping = input.mapping;
+  if (mapping.header < 0 ||
+      mapping.firstSample <= mapping.header ||
+      mapping.firstSample >= rows.length ||
+      mapping.channels.isEmpty ||
+      mapping.channels.length > 16) {
+    throw const FormatException('헤더, 첫 샘플과 1~16개 채널을 확인하세요.');
   }
-  if (rows.length > 262145 || rows.first.length > 17) {
-    throw const FormatException('최대 16개 채널, 262144개 샘플을 지원합니다.');
+  final header = rows[mapping.header];
+  final columns = [mapping.timeColumn, ...mapping.channels];
+  if (columns.toSet().length != columns.length ||
+      columns.any((column) => column < 0 || column >= header.length)) {
+    throw const FormatException('시간 열과 채널 열을 각각 지정하세요.');
   }
-  final names = rows.first
-      .skip(1)
-      .cast<String>()
-      .map((name) => name.trim())
-      .toList();
+
+  final names = [for (final column in mapping.channels) header[column].trim()];
   if (names.any((name) => name.isEmpty) ||
       names.toSet().length != names.length) {
-    throw const FormatException('채널 이름은 비어 있거나 중복될 수 없습니다.');
+    throw const FormatException('선택한 채널의 헤더는 비어 있거나 중복될 수 없습니다.');
   }
   final times = <double>[];
   final channels = [for (final _ in names) <double>[]];
-  for (var i = 1; i < rows.length; i++) {
+  for (var i = mapping.firstSample; i < rows.length; i++) {
     final row = rows[i];
-    if (row.length != names.length + 1) {
-      throw FormatException('레코드 ${i + 1}의 열 개수가 다릅니다.');
+    if (_isBlank(row)) continue;
+    if (row.length != header.length) {
+      throw FormatException('CSV 레코드 ${i + 1}의 열 개수가 헤더와 다릅니다.');
     }
-    for (var j = 0; j < row.length; j++) {
-      final value = double.tryParse(row[j] as String);
+    for (final (index, column) in columns.indexed) {
+      final value = double.tryParse(row[column]);
       if (value == null || !value.isFinite) {
-        throw FormatException('레코드 ${i + 1}, 열 ${j + 1}에 유한한 숫자가 필요합니다.');
+        throw FormatException(
+          'CSV 레코드 ${i + 1}, 열 ${column + 1}에 유한한 숫자가 필요합니다.',
+        );
       }
-      (j == 0 ? times : channels[j - 1]).add(value);
+      if (index == 0) {
+        times.add(value / mapping.timeUnit.perSecond);
+      } else {
+        channels[index - 1].add(value);
+      }
     }
+  }
+  if (times.length < 8 || times.length > 262144) {
+    throw const FormatException('8~262144개의 샘플이 필요합니다.');
   }
   final interval = (times.last - times.first) / (times.length - 1);
   final sampleRate = 1 / interval;

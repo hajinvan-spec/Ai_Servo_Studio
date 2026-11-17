@@ -2,10 +2,12 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engineering/sigmawin_trace.dart';
 import '../engineering/step_response.dart';
 import '../engineering/trace_analysis.dart';
 import '../studio_files.dart';
 import 'signal_chart.dart';
+import 'trace_mapping_dialog.dart';
 
 class TraceWorkspace extends StatefulWidget {
   const TraceWorkspace({super.key});
@@ -42,9 +44,33 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
   }
 
   Future<void> _open() async => _run(() async {
-    final file = await openFile(acceptedTypeGroups: const [csvFiles]);
+    final file = await openFile(
+      acceptedTypeGroups: [
+        defaultTargetPlatform == TargetPlatform.iOS
+            ? iosTraceFiles
+            : traceFiles,
+      ],
+    );
     if (file == null) return;
-    final recording = await compute(parseTraceCsv, await file.readAsBytes());
+    final table = await compute(readTraceCsv, await file.readAsBytes());
+    if (!mounted) return;
+    final native = await compute(parseSigmaWinTrace, table);
+    if (!mounted) return;
+    if (native != null) {
+      await _showChannel(native, native.channels.keys.first, file.name);
+      return;
+    }
+    final mapping =
+        table.portableMapping ??
+        await showDialog<TraceCsvMapping>(
+          context: context,
+          builder: (context) => TraceMappingDialog(table: table),
+        );
+    if (!mounted || mapping == null) return;
+    final recording = await compute(mapTraceCsv, (
+      table: table,
+      mapping: mapping,
+    ));
     await _showChannel(recording, recording.channels.keys.first, file.name);
   });
 
@@ -93,7 +119,7 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
             FilledButton.icon(
               onPressed: _busy ? null : _open,
               icon: const Icon(Icons.file_open_outlined),
-              label: const Text('트레이스 CSV 열기'),
+              label: const Text('트레이스 파일 열기'),
             ),
             if (_source case final source?) Text(source),
           ],
@@ -108,7 +134,7 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
           const Padding(
             padding: EdgeInsets.only(top: 18),
             child: Text(
-              'UTF-8 CSV의 첫 열 이름은 time_s입니다. 이후 열에 속도·토크·진동 등의 숫자 채널을 넣으세요. 헤더 예시 time_s,speed_rpm,torque_pct',
+              'SigmaWin+ 트레이스 CSV와 단일 축 STD를 읽습니다. 기타 UTF-8 CSV는 시간 열·단위·측정 채널을 지정할 수 있습니다.',
             ),
           )
         else ...[
