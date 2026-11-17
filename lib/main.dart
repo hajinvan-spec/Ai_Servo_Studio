@@ -3,7 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'engineering/parameter_project.dart';
 import 'sigma_csv.dart';
+import 'studio_files.dart';
+import 'workspaces/analysis_workspaces.dart';
+import 'workspaces/project_workspace.dart';
 
 void main() => runApp(const ServoStudioApp());
 
@@ -42,7 +46,7 @@ class ServoStudioApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const _Workspace(),
+      home: const _StudioShell(),
     );
   }
 }
@@ -63,8 +67,66 @@ enum _ValueFilter {
   };
 }
 
+class _StudioShell extends StatefulWidget {
+  const _StudioShell();
+
+  @override
+  State<_StudioShell> createState() => _StudioShellState();
+}
+
+class _StudioShellState extends State<_StudioShell> {
+  int _tab = 0;
+  ParameterSnapshot? _snapshot;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          DefaultTabController(
+            length: 4,
+            child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              onTap: (index) => setState(() => _tab = index),
+              tabs: const [
+                Tab(text: '파라미터'),
+                Tab(text: '프로젝트'),
+                Tab(text: '트레이스'),
+                Tab(text: '시뮬레이션'),
+              ],
+            ),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                ExcludeFocus(
+                  excluding: _tab != 0,
+                  child: _Workspace(
+                    onSnapshot: (snapshot) =>
+                        setState(() => _snapshot = snapshot),
+                  ),
+                ),
+                ExcludeFocus(
+                  excluding: _tab != 1,
+                  child: ProjectWorkspace(activeSnapshot: _snapshot),
+                ),
+                const TraceWorkspace(),
+                const SimulationWorkspace(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _Workspace extends StatefulWidget {
-  const _Workspace();
+  const _Workspace({required this.onSnapshot});
+
+  final ValueChanged<ParameterSnapshot> onSnapshot;
 
   @override
   State<_Workspace> createState() => _WorkspaceState();
@@ -118,15 +180,7 @@ class _WorkspaceState extends State<_Workspace> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final file = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(
-            label: 'CSV',
-            extensions: ['csv'],
-            uniformTypeIdentifiers: ['public.comma-separated-values-text'],
-          ),
-        ],
-      );
+      final file = await openFile(acceptedTypeGroups: const [csvFiles]);
       if (file != null) await _load(file.name, await file.readAsBytes());
     } catch (error) {
       _showError(error);
@@ -150,6 +204,7 @@ class _WorkspaceState extends State<_Workspace> {
       _showNarrowDetail = false;
       _valueFilter = _ValueFilter.all;
     });
+    widget.onSnapshot(ParameterSnapshot(name, catalog));
   }
 
   void _showError(Object error) {

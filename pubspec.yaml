@@ -1,5 +1,5 @@
 name: ai_servo_studio
-description: Offline Σ-X servo parameter browser.
+description: Cross-platform offline servo engineering workspace.
 publish_to: 'none'
 version: 1.0.0+1
 
