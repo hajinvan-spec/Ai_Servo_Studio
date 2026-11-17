@@ -7,7 +7,7 @@
 | 파일 파서·파라미터 | `lib/sigma_csv.dart`, `lib/engineering/parameter_project.dart`, `lib/engineering/parameter_spec.dart` | 모델·축·파라미터·값 셀 유지, 버전 1 프로젝트, 같은 모델 축 비교, 검증된 파라미터의 오프라인 편집, CSV 재생성 |
 | 오프라인 분석 | `lib/engineering/trace_analysis.dart`, `lib/engineering/sigmawin_trace.dart`, `lib/engineering/step_response.dart` | 파형 검증·지표·스펙트럼 및 정규화 계단응답. Flutter·장치·네트워크 의존성 없는 Dart |
 | UI와 파일 선택 | `lib/main.dart`, `lib/workspaces/`, `lib/studio_files.dart` | 4개 작업 영역, Flutter 파일 선택, 그래프·프로젝트·CSV 표시. 데스크톱/모바일에서 같은 계산 엔진 사용 |
-| Windows Gateway | 설계 단계 | Windows SDK/드라이버 접근을 단일 장치 서비스에 격리. Flutter가 Windows 라이브러리를 로드하지 않음 |
+| Windows Gateway | `gateway/servo_gateway.py`, `lib/online/gateway_client.dart` | 설정된 Modbus/TCP 레지스터를 읽는 Gateway와 Flutter Controller Monitor. Windows 네이티브 장치 어댑터는 설계 단계 |
 | AI 분석 Tool/RAG | 설계 단계 | 분석 엔진 결과와 승인된 문서의 조회 도구부터 연결. 측정인지 모델 계산인지 호출 결과가 명시 |
 
 ### SigmaWin+ 화면과 동작의 기준
@@ -28,6 +28,8 @@
 - 시뮬레이터는 H(s) = ωₙ² / (s² + 2ζωₙs + ωₙ²)의 단위 계단 입력 응답이다. 고유주파수와 감쇠비를 조절하며 기준 및 후보를 겹쳐 표시한다. 오버슈트는 해석식, ±2% 정착시간은 샘플 기반 근사다. 실제 장비 게인, 필터 또는 설정값으로 변환하지 않는다.
 
 ### 장치와 AI의 다음 경계
+
+현장 매핑 신호를 읽는 구현과 실행 방법은 [Windows Device Gateway](device-gateway.md)에 있다. 모의 컨트롤러로 읽기 경로를 검증했다. 이어지는 장치 접근은 실제 장비에서 별도로 검증한다.
 
 - Windows에서 공급사 공식 SDK 또는 승인된 API·장비로 장치 목록, 상태, 파라미터 읽기, 트레이스 취득 순서로 검증한다. 해당 DLL이 x86만 지원할 경우 승인된 x86 호스트의 입출력을 별도 프로세스로 처리하는 구조를 검토한다. C#/.NET은 Windows 서비스의 후보이고 Dart 공통 엔진은 그대로 사용한다.
 - 클라이언트 연결은 TLS 인증, 권한 검증, 장비 단위 세션/배타 접근, 타임아웃, 감사 로그와 재접속 상태를 구분한다. MVP Gateway에는 읽기 전용 메서드를 정의한다. 장치 측 안전 인터록과 운전 제어는 AI/네트워크의 가용성에 의존하지 않도록 한다.

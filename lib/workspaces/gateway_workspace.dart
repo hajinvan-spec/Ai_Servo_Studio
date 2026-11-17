@@ -1,0 +1,220 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../online/gateway_client.dart';
+import 'sigmawin_shell.dart';
+
+class GatewayWorkspace extends StatefulWidget {
+  const GatewayWorkspace({super.key, required this.onConnectionChanged});
+
+  final ValueChanged<bool> onConnectionChanged;
+
+  @override
+  State<GatewayWorkspace> createState() => GatewayWorkspaceState();
+}
+
+class GatewayWorkspaceState extends State<GatewayWorkspace> {
+  final _origin = TextEditingController();
+  final _token = TextEditingController();
+  GatewayClient? _client;
+  GatewaySnapshot? _snapshot;
+  Timer? _timer;
+  String? _error;
+  bool _reading = false;
+  bool _online = false;
+  int _generation = 0;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _generation++;
+    _origin.dispose();
+    _token.dispose();
+    super.dispose();
+  }
+
+  void disconnect() {
+    _timer?.cancel();
+    _generation++;
+    final wasOnline = _online;
+    setState(() {
+      _online = false;
+      _reading = false;
+      _client = null;
+      _error = null;
+    });
+    if (wasOnline) widget.onConnectionChanged(false);
+  }
+
+  void _connect() {
+    if (_online || _reading) return;
+    try {
+      final client = GatewayClient(_origin.text, _token.text);
+      _client = client;
+      _snapshot = null;
+      _poll(++_generation);
+    } on GatewayException catch (error) {
+      setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _poll(int generation) async {
+    final client = _client;
+    if (client == null || _reading) return;
+    setState(() {
+      _error = null;
+      _reading = true;
+    });
+    try {
+      final sample = await client.poll();
+      if (!mounted || generation != _generation) return;
+      final wasOnline = _online;
+      setState(() {
+        _snapshot = sample;
+        _online = true;
+        _reading = false;
+      });
+      if (!wasOnline) {
+        _token.clear();
+        widget.onConnectionChanged(true);
+      }
+      _timer = Timer(const Duration(seconds: 1), () => _poll(generation));
+    } on GatewayException catch (error) {
+      if (!mounted || generation != _generation) return;
+      final wasOnline = _online;
+      setState(() {
+        _error = error.message;
+        _online = false;
+        _reading = false;
+        if (_snapshot == null) _client = null;
+      });
+      if (wasOnline) widget.onConnectionChanged(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sample = _snapshot;
+    final locked = _client != null;
+    return Material(
+      color: Colors.white,
+      child: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          const Text(
+            'Connect through Device Gateway',
+            style: TextStyle(fontSize: 20, color: headerBlue),
+          ),
+          const SizedBox(height: 8),
+          const Text('컨트롤러에 공개된 신호를 읽기 전용으로 표시합니다.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _origin,
+            enabled: !locked,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'Gateway address',
+              hintText: 'https://gateway.example:8765',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _token,
+            enabled: !locked,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Gateway token'),
+            onSubmitted: (_) => _connect(),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              WinButton(
+                'Connect',
+                icon: Icons.link,
+                onPressed: locked ? null : _connect,
+              ),
+              WinButton(
+                'Disconnect',
+                icon: Icons.link_off,
+                onPressed: locked ? disconnect : null,
+              ),
+              if (locked && !_online && !_reading)
+                WinButton(
+                  'Retry',
+                  icon: Icons.refresh,
+                  onPressed: () => _poll(_generation),
+                ),
+              Text(
+                _online
+                    ? 'CONTROLLER ONLINE'
+                    : _reading
+                    ? 'READING…'
+                    : 'OFFLINE',
+                style: TextStyle(
+                  color: _online ? const Color(0xFF246B36) : Colors.black54,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          if (_error case final message?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                message,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          if (sample != null) ...[
+            const Divider(height: 24),
+            Text(
+              sample.controller,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '${_online ? 'Sampled' : 'Last successful sample'} · ${sample.sampledAt.toLocal()}',
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Signal')),
+                  DataColumn(label: Text('Value'), numeric: true),
+                  DataColumn(label: Text('Unit')),
+                  DataColumn(label: Text('Register words')),
+                ],
+                rows: [
+                  for (final signal in sample.signals)
+                    DataRow(
+                      cells: [
+                        DataCell(Text(signal.label)),
+                        DataCell(Text(signal.value.toStringAsPrecision(7))),
+                        DataCell(Text(signal.unit)),
+                        DataCell(
+                          Text(
+                            signal.words
+                                .map(
+                                  (word) =>
+                                      '0x${word.toRadixString(16).padLeft(4, '0').toUpperCase()}',
+                                )
+                                .join(' '),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

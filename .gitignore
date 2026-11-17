@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Controller gateway runtime files
+__pycache__/
+/gateway/profile.json

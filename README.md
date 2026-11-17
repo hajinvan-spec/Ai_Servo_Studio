@@ -7,7 +7,7 @@ SigmaWin+ Ver.7의 오프라인 작업 순서를 따르는 Flutter 서보 엔지
 3. **Compare and Apply**는 기준과 작업본을 로컬 Project 비교 화면에 올립니다. **Save to Project**는 자체 JSON 프로젝트로 저장하고, **Open in Edit Parameters**는 프로젝트 안의 스냅샷을 편집 표에 엽니다.
 4. **Menu → Trace → Open**에서 SigmaWin+ 그래프 CSV 또는 단일 축 File-Spec 17 STD를 엽니다. History에서 기록을 전환하고, 채널별 눈금, Cursor, Zoom In, FFT를 사용합니다.
 
-온라인 연결과 장비 쓰기·운전에 해당하는 메뉴는 오프라인 상태로 표시합니다. 기존 시뮬레이터는 우측 Tools → Simulation에서 열 수 있습니다.
+**Home → Connect the SERVOPACK.**에서 Device Gateway에 연결해 컨트롤러의 사전 매핑 신호를 읽을 수 있습니다. [게이트웨이 설정](docs/device-gateway.md)에서 필요한 현장 정보를 확인하세요. 시뮬레이터는 우측 **Tools → Simulation**에서 엽니다.
 
 ```sh
 flutter pub get

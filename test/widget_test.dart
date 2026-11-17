@@ -60,6 +60,26 @@ Future<void> _openTool(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets(
+    'opens the controller gateway from Connect without claiming a device is online',
+    (tester) async {
+      await tester.pumpWidget(const ServoStudioApp());
+      await _waitForCsv(tester);
+      await tester.tap(find.text('Connect the SERVOPACK.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connect through Device Gateway'), findsOneWidget);
+      expect(find.text('OFFLINE').hitTestable(), findsOneWidget);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'http://192.0.2.1:8765');
+      await tester.enterText(fields.at(1), 'local_test_token_for_gateway_1234');
+      await tester.tap(find.widgetWithText(WinButton, 'Connect'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('HTTPS 게이트웨이 주소'), findsOneWidget);
+      expect(find.text('CONTROLLER ONLINE'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'uses the offline model and SERVOPACK menu before opening the parameter grid',
     (tester) async {
       tester.view.devicePixelRatio = 1;

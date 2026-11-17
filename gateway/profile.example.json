@@ -1,0 +1,19 @@
+{
+  "name": "Example mapped controller",
+  "host": "controller.example.invalid",
+  "port": 502,
+  "unit_id": 1,
+  "function": 3,
+  "address": 0,
+  "count": 2,
+  "signals": [
+    {
+      "key": "example_raw",
+      "label": "Site-defined signal",
+      "offset": 0,
+      "kind": "i16",
+      "unit": "",
+      "scale": 1
+    }
+  ]
+}

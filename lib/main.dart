@@ -7,6 +7,7 @@ import 'engineering/parameter_project.dart';
 import 'sigma_csv.dart';
 import 'studio_files.dart';
 import 'workspaces/analysis_workspaces.dart';
+import 'workspaces/gateway_workspace.dart';
 import 'workspaces/parameter_grid.dart';
 import 'workspaces/project_workspace.dart';
 import 'workspaces/sigmawin_shell.dart';
@@ -40,7 +41,8 @@ enum _Document {
   parameters('Edit Parameters'),
   trace('Trace'),
   project('Project'),
-  simulation('Simulation');
+  simulation('Simulation'),
+  online('Controller Monitor');
 
   const _Document(this.title);
   final String title;
@@ -55,6 +57,8 @@ class _StudioShell extends StatefulWidget {
 
 class _StudioShellState extends State<_StudioShell> {
   final _project = GlobalKey<ProjectWorkspaceState>();
+  final _gateway = GlobalKey<GatewayWorkspaceState>();
+  bool _controllerOnline = false;
   final _documents = <_Document>{};
   _Document? _document;
   ParameterSnapshot? _snapshot;
@@ -143,10 +147,17 @@ class _StudioShellState extends State<_StudioShell> {
     _document = document;
   });
 
-  void _close(_Document document) => setState(() {
-    _documents.remove(document);
-    if (_document == document) _document = _documents.lastOrNull;
-  });
+  void _close(_Document document) {
+    if (document == _Document.online) _gateway.currentState?.disconnect();
+    setState(() {
+      _documents.remove(document);
+      if (_document == document) _document = _documents.lastOrNull;
+    });
+  }
+
+  void _connectOnline() => _open(_Document.online);
+
+  void _disconnectOnline() => _gateway.currentState?.disconnect();
 
   void _openProjectFile() {
     _open(_Document.project);
@@ -222,6 +233,7 @@ class _StudioShellState extends State<_StudioShell> {
                       excluding: !_home,
                       child: SigmaHome(
                         startOffline: _loading ? null : _startOffline,
+                        connectOnline: _connectOnline,
                         openProject: _openProjectFile,
                         openParameter: _openParameterFile,
                         saveProject: _saveProject,
@@ -309,6 +321,9 @@ class _StudioShellState extends State<_StudioShell> {
                             onAxis: (axis) => setState(() => _axis = axis),
                             openParameters: () => _open(_Document.parameters),
                             openTrace: () => _open(_Document.trace),
+                            connectOnline: _connectOnline,
+                            disconnectOnline: _disconnectOnline,
+                            controllerOnline: _controllerOnline,
                           ),
                         ),
                         ExcludeFocus(
@@ -343,6 +358,14 @@ class _StudioShellState extends State<_StudioShell> {
                           child: const Material(
                             color: Colors.white,
                             child: SimulationWorkspace(),
+                          ),
+                        ),
+                        ExcludeFocus(
+                          excluding: _document != _Document.online,
+                          child: GatewayWorkspace(
+                            key: _gateway,
+                            onConnectionChanged: (online) =>
+                                setState(() => _controllerOnline = online),
                           ),
                         ),
                       ],

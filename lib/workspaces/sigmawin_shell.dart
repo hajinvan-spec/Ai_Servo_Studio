@@ -42,12 +42,14 @@ class SigmaHome extends StatefulWidget {
   const SigmaHome({
     super.key,
     required this.startOffline,
+    required this.connectOnline,
     required this.openProject,
     required this.openParameter,
     required this.saveProject,
     required this.showAbout,
   });
   final VoidCallback? startOffline;
+  final VoidCallback connectOnline;
   final VoidCallback openProject;
   final VoidCallback openParameter;
   final VoidCallback saveProject;
@@ -64,7 +66,7 @@ class _SigmaHomeState extends State<SigmaHome> {
   Widget build(BuildContext context) {
     final actions = switch (_section) {
       'Start' => <(String, VoidCallback?)>[
-        ('Connect the SERVOPACK.', null),
+        ('Connect the SERVOPACK.', widget.connectOnline),
         ('Start SigmaWin+ offline.', widget.startOffline),
         ('Open a project file.', widget.openProject),
         ('Open a parameter file.', widget.openParameter),
@@ -284,12 +286,18 @@ class SigmaFunctionMenu extends StatelessWidget {
     required this.onAxis,
     required this.openParameters,
     required this.openTrace,
+    required this.connectOnline,
+    required this.disconnectOnline,
+    required this.controllerOnline,
   });
   final List<SigmaAxis> axes;
   final int selectedAxis;
   final ValueChanged<int> onAxis;
   final VoidCallback openParameters;
   final VoidCallback openTrace;
+  final VoidCallback connectOnline;
+  final VoidCallback disconnectOnline;
+  final bool controllerOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -358,7 +366,7 @@ class SigmaFunctionMenu extends StatelessWidget {
         [
           ('Trace', openTrace),
           ('Real Time Trace', null),
-          ('Monitor', null),
+          ('Monitor', controllerOnline ? connectOnline : null),
           ('Life Monitor', null),
           ('CDO Monitor', null),
         ],
@@ -388,9 +396,14 @@ class SigmaFunctionMenu extends StatelessWidget {
                       padding: const EdgeInsets.all(7),
                       child: Row(
                         children: [
-                          const WinButton('Connect'),
+                          WinButton('Connect', onPressed: connectOnline),
                           const SizedBox(width: 5),
-                          const WinButton('Disconnect'),
+                          WinButton(
+                            'Disconnect',
+                            onPressed: controllerOnline
+                                ? disconnectOnline
+                                : null,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
