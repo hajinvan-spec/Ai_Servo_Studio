@@ -11,15 +11,20 @@ import '../studio_files.dart';
 import 'parameter_edit_dialog.dart';
 
 class ProjectWorkspace extends StatefulWidget {
-  const ProjectWorkspace({super.key, required this.activeSnapshot});
+  const ProjectWorkspace({
+    super.key,
+    required this.activeSnapshot,
+    this.onOpenSnapshot,
+  });
 
   final ParameterSnapshot? activeSnapshot;
+  final void Function(ParameterSnapshot snapshot, int axis)? onOpenSnapshot;
 
   @override
-  State<ProjectWorkspace> createState() => _ProjectWorkspaceState();
+  State<ProjectWorkspace> createState() => ProjectWorkspaceState();
 }
 
-class _ProjectWorkspaceState extends State<ProjectWorkspace> {
+class ProjectWorkspaceState extends State<ProjectWorkspace> {
   final _name = TextEditingController(text: '새 프로젝트');
   ParameterSnapshot? _baseline;
   ParameterSnapshot? _candidate;
@@ -45,6 +50,19 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
       _candidateAxis = 0;
     }
     _compare();
+  }
+
+  void stageEditorSnapshots(
+    ParameterSnapshot baseline,
+    ParameterSnapshot candidate,
+    int axis,
+  ) {
+    setState(() {
+      _baseline = baseline;
+      _candidate = candidate;
+      _baselineAxis = _candidateAxis = axis;
+      _compare();
+    });
   }
 
   void _compare() {
@@ -93,7 +111,7 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
     }
   });
 
-  Future<void> _openProject() async => _run(() async {
+  Future<void> openProject() async => _run(() async {
     final file = await openFile(acceptedTypeGroups: const [projectFiles]);
     if (file == null) return;
     final project = await compute(
@@ -111,7 +129,7 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
     });
   });
 
-  Future<void> _saveProject() async => _run(() async {
+  Future<void> saveProject() async => _run(() async {
     final baseline = _baseline;
     final name = _name.text.trim();
     if (baseline == null || name.isEmpty) {
@@ -188,10 +206,7 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
 
   @override
   Widget build(BuildContext context) {
-    final desktopSave =
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.linux;
+    final desktopSave = supportsDesktopSave;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -216,7 +231,7 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: _busy ? null : _openProject,
+                    onPressed: _busy ? null : openProject,
                     icon: const Icon(Icons.folder_open_outlined),
                     label: const Text('프로젝트 열기'),
                   ),
@@ -224,7 +239,7 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
                     FilledButton.icon(
                       onPressed: _busy || _baseline == null
                           ? null
-                          : _saveProject,
+                          : saveProject,
                       icon: const Icon(Icons.save_outlined),
                       label: const Text('프로젝트 저장'),
                     ),
@@ -337,6 +352,16 @@ class _ProjectWorkspaceState extends State<ProjectWorkspace> {
                         ? null
                         : () => _editCandidate(editSource, editAxis, entries),
                     child: const Text('비교값 편집'),
+                  ),
+                if (snapshot != null && widget.onOpenSnapshot != null)
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => widget.onOpenSnapshot!(
+                            snapshot,
+                            baseline ? _baselineAxis : _candidateAxis,
+                          ),
+                    child: const Text('Open in Edit Parameters'),
                   ),
                 if (canExport && snapshot != null)
                   TextButton(

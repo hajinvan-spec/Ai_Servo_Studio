@@ -10,6 +10,13 @@
 | Windows Gateway | 설계 단계 | Windows SDK/드라이버 접근을 단일 장치 서비스에 격리. Flutter가 Windows 라이브러리를 로드하지 않음 |
 | AI 분석 Tool/RAG | 설계 단계 | 분석 엔진 결과와 승인된 문서의 조회 도구부터 연결. 측정인지 모델 계산인지 호출 결과가 명시 |
 
+### SigmaWin+ 화면과 동작의 기준
+
+- 설치본 Help §2.3의 `0034_img004/005/006/011/012`와 복원된 `ShellView.xaml`·`HomeMenuView.xaml`을 홈 → 모델 선택 → SERVOPACK 작업공간 → 축별 기능 메뉴의 기준으로 사용했다. 모델 선택 범위는 가져온 CSV 헤더에 있는 모델·축이다. 기능 목록의 분류는 설치본 `Data/Function/ModuleFunctions.xml`의 Classic 구조와 대응한다.
+- Help의 `0077_img001`·`0078_img001`·`0079_img003`과 복원된 `ParameterMenuView.xaml`·`ParameterEditGridView.xaml`을 기준으로 리본, 왼쪽 카테고리, 계층 펼치기, 설명 표시, 모델·축 열, 선택 및 편집 색을 구현했다. CSV에 없는 상위 파라미터 이름은 번호로만 표시한다. 원본의 상세 모델 옵션과 전용 USR/USRS 파일 지원은 후속 범위다.
+- Help §7.10의 `0474_img001`·`0478_img003`을 기준으로 Trace 도구 모음, 가져온 기록 이력, 어두운 그래프, 개별 채널 축을 배치했다. 오프라인 재생에서 Cursor와 줌을 제공하며, 주파수 분석은 별도 FFT 버튼으로 연다. 기록 간 Overlap, 장치 수집, 트리거 설정은 미구현이다.
+- 앱 이름은 AI Servo Studio를 사용하고, 핵심 오프라인 동작은 기존 Dart 엔진과 연결했다. 원본 바이너리·Help 이미지·디컴파일 소스는 앱 번들에 포함하지 않았다.
+
 ### 파일 계약
 
 - 파라미터 CSV는 확보한 SigmaWin+ Σ-X 내보내기 형식이며 UTF-8(BOM 가능), 모델/축 헤더 두 행과 `No.`, `Name`, `Unit` 열을 요구한다. 코드·표시 문자열·원본 셀을 유지한다. CSV 내보내기는 내용을 보존하는 재직렬화이고 BOM과 인용 등 파일의 바이트 배치는 달라질 수 있다.

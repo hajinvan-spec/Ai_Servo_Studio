@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 
 const csvFiles = XTypeGroup(
   label: 'CSV',
@@ -22,3 +23,12 @@ const iosTraceFiles = XTypeGroup(
   label: 'Trace CSV / STD',
   uniformTypeIdentifiers: ['public.data'],
 );
+
+bool get supportsDesktopSave =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };

@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:csv/csv.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +10,7 @@ import '../engineering/step_response.dart';
 import '../engineering/trace_analysis.dart';
 import '../studio_files.dart';
 import 'signal_chart.dart';
+import 'sigmawin_shell.dart';
 import 'trace_mapping_dialog.dart';
 
 class TraceWorkspace extends StatefulWidget {
@@ -16,15 +20,31 @@ class TraceWorkspace extends StatefulWidget {
   State<TraceWorkspace> createState() => _TraceWorkspaceState();
 }
 
+typedef _Capture = ({String name, TraceRecording recording});
+
 class _TraceWorkspaceState extends State<TraceWorkspace> {
-  TraceRecording? _recording;
-  String? _source;
+  static const _colors = [
+    Color(0xFF3CFA11),
+    Color(0xFFFF55FF),
+    Color(0xFFEEEE18),
+    Color(0xFF78D2FF),
+  ];
+
+  final _history = <_Capture>[];
+  _Capture? _current;
   String? _channel;
   TraceAnalysis? _analysis;
-  List<Offset> _wave = const [];
+  Map<String, List<Offset>> _curves = {};
   List<Offset> _spectrum = const [];
   String? _error;
   bool _busy = false;
+  bool _fft = false;
+  bool _showHistory = true;
+  bool _cursorMode = false;
+  bool _zoomMode = false;
+  int? _cursor;
+  int? _zoomStart;
+  (int, int)? _range;
 
   Future<void> _run(Future<void> Function() task) async {
     if (_busy) return;
@@ -37,13 +57,15 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = '트레이스를 읽거나 분석할 수 없습니다.');
+      if (mounted) {
+        setState(() => _error = 'Could not read or analyze the trace.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _open() async => _run(() async {
+  Future<void> _open() => _run(() async {
     final file = await openFile(
       acceptedTypeGroups: [
         defaultTargetPlatform == TargetPlatform.iOS
@@ -54,152 +76,500 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
     if (file == null) return;
     final table = await compute(readTraceCsv, await file.readAsBytes());
     if (!mounted) return;
-    final native = await compute(parseSigmaWinTrace, table);
+    var recording = await compute(parseSigmaWinTrace, table);
     if (!mounted) return;
-    if (native != null) {
-      await _showChannel(native, native.channels.keys.first, file.name);
-      return;
+    if (recording == null) {
+      final mapping =
+          table.portableMapping ??
+          await showDialog<TraceCsvMapping>(
+            context: context,
+            builder: (_) => TraceMappingDialog(table: table),
+          );
+      if (!mounted || mapping == null) return;
+      recording = await compute(mapTraceCsv, (table: table, mapping: mapping));
     }
-    final mapping =
-        table.portableMapping ??
-        await showDialog<TraceCsvMapping>(
-          context: context,
-          builder: (context) => TraceMappingDialog(table: table),
-        );
-    if (!mounted || mapping == null) return;
-    final recording = await compute(mapTraceCsv, (
-      table: table,
-      mapping: mapping,
-    ));
-    await _showChannel(recording, recording.channels.keys.first, file.name);
+    final capture = (name: file.name, recording: recording!);
+    await _selectCapture(capture, isNew: true);
   });
 
-  Future<void> _showChannel(
-    TraceRecording recording,
-    String channel,
-    String file,
-  ) async {
-    final samples = recording.channels[channel]!;
-    final analysis = await compute(_measureChannel, (
-      samples: samples,
-      sampleRateHz: recording.sampleRateHz,
-    ));
+  Future<void> _selectCapture(_Capture capture, {bool isNew = false}) async {
+    final channel = capture.recording.channels.keys.first;
+    final analysis = await _measure(capture.recording, channel);
     if (!mounted) return;
     setState(() {
-      _source = file;
-      _recording = recording;
+      if (isNew) _history.add(capture);
+      _current = capture;
       _channel = channel;
-      _analysis = analysis;
-      _wave = [
-        for (var i = 0; i < samples.length; i++)
-          Offset(recording.seconds[i], samples[i]),
-      ];
-      _spectrum = [
-        for (final bin in analysis.spectrum)
-          Offset(bin.frequencyHz, bin.amplitude),
-      ];
+      _cursor = null;
+      _cursorMode = false;
+      _range = null;
+      _zoomStart = null;
+      _zoomMode = false;
+      _curves = {
+        for (final name in capture.recording.channels.keys.take(4))
+          name: _points(capture.recording, name),
+      };
+      _setAnalysis(analysis);
     });
   }
 
+  Future<void> _selectChannel(String name) => _run(() async {
+    final capture = _current!;
+    final analysis = await _measure(capture.recording, name);
+    if (!mounted) return;
+    setState(() {
+      _channel = name;
+      _setAnalysis(analysis);
+    });
+  });
+
+  Future<TraceAnalysis> _measure(TraceRecording recording, String channel) =>
+      compute(_measureChannel, (
+        samples: recording.channels[channel]!,
+        sampleRateHz: recording.sampleRateHz,
+      ));
+
+  void _setAnalysis(TraceAnalysis analysis) {
+    _analysis = analysis;
+    _spectrum = [
+      for (final bin in analysis.spectrum)
+        Offset(bin.frequencyHz, bin.amplitude),
+    ];
+  }
+
+  List<Offset> _points(TraceRecording recording, String name) {
+    final signal = recording.channels[name]!;
+    return [
+      for (var i = 0; i < signal.length; i++)
+        Offset(recording.seconds[i] * 1000, signal[i]),
+    ];
+  }
+
+  void _toggle(String name) => setState(() {
+    if (_curves.containsKey(name)) {
+      _curves.remove(name);
+    } else if (_curves.length < 4) {
+      _curves[name] = _points(_current!.recording, name);
+    }
+  });
+
+  void _pickSample(double fraction) {
+    final time = _current!.recording.seconds;
+    final (a, b) = _range ?? (0, time.length - 1);
+    final target = time[a] + (time[b] - time[a]) * fraction;
+    var low = a;
+    var high = b;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (time[middle] < target) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    final sample = low > a && target - time[low - 1] < time[low] - target
+        ? low - 1
+        : low;
+    setState(() {
+      if (_zoomMode) {
+        final first = _zoomStart;
+        if (first == null) {
+          _zoomStart = sample;
+        } else if (first != sample) {
+          _range = first < sample ? (first, sample) : (sample, first);
+          _zoomMode = false;
+          _zoomStart = null;
+          _cursor = null;
+        }
+      } else {
+        _cursor = sample;
+      }
+    });
+  }
+
+  double? _cursorPosition(TraceRecording recording) {
+    final index = _zoomStart ?? (_cursorMode ? _cursor : null);
+    if (index == null) return null;
+    final (a, b) = _range ?? (0, recording.seconds.length - 1);
+    final time = recording.seconds;
+    return (time[index] - time[a]) / (time[b] - time[a]);
+  }
+
+  List<Offset> _visible(List<Offset> full) =>
+      _range == null ? full : full.sublist(_range!.$1, _range!.$2 + 1);
+
+  Future<void> _saveCsv() => _run(() async {
+    final recording = _current!.recording;
+    final path = await getSaveLocation(
+      acceptedTypeGroups: const [csvFiles],
+      suggestedName: 'trace.csv',
+    );
+    if (path == null) return;
+    final contents = await compute(_encodeTrace, recording);
+    await XFile.fromData(utf8.encode(contents)).saveTo(path.path);
+  });
+
+  void _conditions() {
+    final capture = _current!;
+    final recording = capture.recording;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Measurement Conditions'),
+        content: Text(
+          '${capture.name}\n'
+          'Samples: ${recording.seconds.length}\n'
+          'Sampling Rate: ${_number(recording.sampleRateHz)} Hz\n'
+          'Sampling Interval: ${_number(1000 / recording.sampleRateHz)} ms\n'
+          'Channels: ${recording.channels.length}',
+        ),
+        actions: [WinButton('Close', onPressed: () => Navigator.pop(context))],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final recording = _recording;
-    final analysis = _analysis;
-    final colors = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFF1F1F1),
+    child: Column(
       children: [
-        Text('트레이스 분석', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            FilledButton.icon(
-              onPressed: _busy ? null : _open,
-              icon: const Icon(Icons.file_open_outlined),
-              label: const Text('트레이스 파일 열기'),
+        SizedBox(
+          height: 34,
+          width: double.infinity,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const SizedBox(width: 4),
+                WinButton(
+                  'Open',
+                  icon: Icons.folder_open,
+                  onPressed: _busy ? null : _open,
+                ),
+                const SizedBox(width: 4),
+                WinButton(
+                  'Save to CSV',
+                  icon: Icons.save_alt,
+                  onPressed: !_busy && _current != null && supportsDesktopSave
+                      ? _saveCsv
+                      : null,
+                ),
+                const SizedBox(width: 4),
+                WinButton(
+                  'Measurement Conditions',
+                  icon: Icons.info_outline,
+                  onPressed: _current == null ? null : _conditions,
+                ),
+                const SizedBox(width: 4),
+                WinButton(
+                  _fft ? 'Trace Graph' : 'FFT',
+                  icon: Icons.show_chart,
+                  onPressed: _current == null
+                      ? null
+                      : () => setState(() => _fft = !_fft),
+                ),
+              ],
             ),
-            if (_source case final source?) Text(source),
+          ),
+        ),
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        if (_error case final message?)
+          Padding(padding: const EdgeInsets.all(5), child: Text(message)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, size) {
+              final wide = size.maxWidth >= 640;
+              return Row(
+                children: [
+                  if (wide && _showHistory) _historyPanel(),
+                  Expanded(child: _graph(wide)),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _historyPanel() => Container(
+    width: 158,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(right: BorderSide(color: navy, width: 7)),
+    ),
+    child: ListView(
+      padding: const EdgeInsets.all(5),
+      children: [
+        const WinButton('Setting', icon: Icons.settings),
+        const SizedBox(height: 6),
+        const WinButton('Start', icon: Icons.play_arrow),
+        const SizedBox(height: 9),
+        const Text('Trace Target', style: TextStyle(fontSize: 12)),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            'Offline',
+            style: TextStyle(fontSize: 11, color: Colors.black54),
+          ),
+        ),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('History', style: TextStyle(fontSize: 12)),
+            ),
+            InkWell(
+              onTap: () => setState(() => _showHistory = false),
+              child: const Icon(Icons.chevron_left, size: 18),
+            ),
           ],
         ),
-        if (_busy) const LinearProgressIndicator(),
-        if (_error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(error, style: TextStyle(color: colors.error)),
-          ),
-        if (recording == null || analysis == null)
-          const Padding(
-            padding: EdgeInsets.only(top: 18),
-            child: Text(
-              'SigmaWin+ 트레이스 CSV와 단일 축 STD를 읽습니다. 기타 UTF-8 CSV는 시간 열·단위·측정 채널을 지정할 수 있습니다.',
+        const Divider(height: 7),
+        const Text('Import File', style: TextStyle(fontSize: 11)),
+        for (final capture in _history)
+          Material(
+            color: identical(capture.recording, _current?.recording)
+                ? activeCyan
+                : Colors.white,
+            child: InkWell(
+              onTap: _busy ? null : () => _run(() => _selectCapture(capture)),
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Text(
+                  capture.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ),
             ),
-          )
-        else ...[
-          const SizedBox(height: 12),
-          DropdownButton<String>(
-            isExpanded: true,
+          ),
+      ],
+    ),
+  );
+
+  Widget _graph(bool wide) {
+    final capture = _current;
+    final analysis = _analysis;
+    return ColoredBox(
+      color: const Color(0xFF272727),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: const Color(0xFFBDBDBD),
+            alignment: Alignment.centerLeft,
+            height: 25,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Row(
+              children: [
+                if (wide && !_showHistory)
+                  InkWell(
+                    onTap: () => setState(() => _showHistory = true),
+                    child: const Icon(Icons.chevron_right, size: 19),
+                  ),
+                const Text('Import File', style: TextStyle(fontSize: 12)),
+                if (capture != null)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10),
+                      child: Text(
+                        capture.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (capture == null || analysis == null)
+            const Expanded(
+              child: Center(
+                child: Text(
+                  'Open a trace CSV or STD file.',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+            )
+          else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  _reading(
+                    'Sampling',
+                    '${_number(capture.recording.sampleRateHz)} Hz',
+                  ),
+                  _reading('Mean', _number(analysis.mean)),
+                  _reading('RMS', _number(analysis.rms)),
+                  _reading('P-P', _number(analysis.peakToPeak)),
+                  if (_fft && analysis.dominant != null)
+                    _reading(
+                      'Peak',
+                      '${_number(analysis.dominant!.frequencyHz)} Hz',
+                    ),
+                ],
+              ),
+            ),
+            if (!_fft)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 5,
+                  runSpacing: 3,
+                  children: [
+                    WinButton(
+                      _range == null
+                          ? (_zoomMode ? 'Cancel Zoom' : 'Zoom In')
+                          : 'Display All',
+                      icon: Icons.zoom_in,
+                      onPressed: _curves.isEmpty
+                          ? null
+                          : () => setState(() {
+                              if (_range != null) {
+                                _range = null;
+                              } else {
+                                _zoomMode = !_zoomMode;
+                              }
+                              _zoomStart = null;
+                            }),
+                    ),
+                    WinButton(
+                      _cursorMode ? 'Hide Cursor' : 'Cursor',
+                      icon: Icons.my_location,
+                      onPressed: _curves.isEmpty
+                          ? null
+                          : () => setState(() {
+                              _cursorMode = !_cursorMode;
+                              _zoomMode = false;
+                              _zoomStart = null;
+                            }),
+                    ),
+                    if (_zoomMode)
+                      _reading('Zoom', 'Select both ends of the time range.')
+                    else if (_cursorMode && _cursor != null)
+                      _reading(
+                        'Cursor',
+                        '${_number(capture.recording.seconds[_cursor!] * 1000)} ms · '
+                            '${_number(capture.recording.channels[_channel]![_cursor!])}',
+                      ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: SignalChart(
+                dark: true,
+                height: double.infinity,
+                independentScales: !_fft,
+                onTimeFraction: !_fft && (_cursorMode || _zoomMode)
+                    ? _pickSample
+                    : null,
+                cursorFraction: _fft
+                    ? null
+                    : _cursorPosition(capture.recording),
+                xUnit: _fft ? 'Hz' : 'ms',
+                label: _fft ? 'FFT Spectrum' : 'Trace Graph',
+                series: _fft
+                    ? [(color: _colors.first, points: _spectrum)]
+                    : [
+                        for (final (i, curve) in _curves.values.indexed)
+                          (color: _colors[i], points: _visible(curve)),
+                      ],
+              ),
+            ),
+            _channelControls(capture),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _channelControls(_Capture capture) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    color: const Color(0xFF383838),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!_fft)
+          SizedBox(
+            height: 28,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final name in capture.recording.channels.keys)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 9),
+                    child: InkWell(
+                      onTap: () => _toggle(name),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _curves.containsKey(name)
+                                ? Icons.check_box
+                                : Icons.check_box_outline_blank,
+                            color: _curves.containsKey(name)
+                                ? _colors[_curves.keys.toList().indexOf(name)]
+                                : Colors.grey,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        SizedBox(
+          height: 32,
+          child: DropdownButton<String>(
             value: _channel,
+            isExpanded: true,
+            dropdownColor: const Color(0xFF383838),
+            style: const TextStyle(color: Colors.white, fontSize: 12),
             items: [
-              for (final name in recording.channels.keys)
+              for (final name in capture.recording.channels.keys)
                 DropdownMenuItem(
                   value: name,
-                  child: Text(name, overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    'Analysis: $name',
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
             ],
             onChanged: _busy
                 ? null
                 : (name) {
-                    if (name != null) {
-                      _run(() => _showChannel(recording, name, _source!));
-                    }
+                    if (name != null) _selectChannel(name);
                   },
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _Metric('샘플링', '${_number(recording.sampleRateHz)} Hz'),
-              _Metric('평균', _number(analysis.mean)),
-              _Metric('RMS', _number(analysis.rms)),
-              _Metric('P-P', _number(analysis.peakToPeak)),
-              _Metric(
-                '최대 성분',
-                analysis.dominant == null
-                    ? '—'
-                    : '${_number(analysis.dominant!.frequencyHz)} Hz',
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _ChartCard(
-            title: '측정 파형',
-            chart: SignalChart(
-              series: [(color: colors.primary, points: _wave)],
-              xUnit: 's',
-              label: '측정 파형',
-            ),
-          ),
-          const SizedBox(height: 10),
-          _ChartCard(
-            title: 'FFT 진폭 스펙트럼',
-            chart: SignalChart(
-              series: [(color: colors.tertiary, points: _spectrum)],
-              xUnit: 'Hz',
-              label: 'FFT 진폭 스펙트럼',
-            ),
-            note:
-                '처음 ${analysis.fftSamples}개 / 전체 ${recording.seconds.length}개 샘플 · '
-                '평균 제거 · Hann 창 · 주파수 간격 ${_number(recording.sampleRateHz / analysis.fftSamples)} Hz. '
-                '최대 성분의 원인을 판단하려면 추가 측정이 필요합니다.',
-          ),
-        ],
+        ),
       ],
-    );
-  }
+    ),
+  );
+
+  Widget _reading(String label, String value) => Text(
+    '$label  $value',
+    style: const TextStyle(color: Colors.white, fontSize: 11),
+  );
 }
+
+String _encodeTrace(TraceRecording recording) => Csv().encode([
+  ['time_s', ...recording.channels.keys],
+  for (final (i, time) in recording.seconds.indexed)
+    [time, for (final channel in recording.channels.values) channel[i]],
+]);
 
 TraceAnalysis _measureChannel(
   ({List<double> samples, double sampleRateHz}) input,
@@ -320,16 +690,6 @@ class _SimulationWorkspaceState extends State<SimulationWorkspace> {
       ],
     );
   }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Chip(label: Text('$label  $value'));
 }
 
 class _ChartCard extends StatelessWidget {
