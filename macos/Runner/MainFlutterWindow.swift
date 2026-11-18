@@ -23,13 +23,13 @@ class MainFlutterWindow: NSWindow {
         } else {
           result(FlutterError(code: "usb_registry", message: nil, details: nil))
         }
-      case "readSigmaUsbModel":
+      case "readSigmaUsbSnapshot":
         guard let station = call.arguments as? Int, (1...239).contains(station) else {
           result(FlutterError(code: "station", message: nil, details: nil))
           return
         }
         MainFlutterWindow.usbQueue.async {
-          let response = MainFlutterWindow.readSigmaUsbModel(station: UInt8(station))
+          let response = MainFlutterWindow.readSigmaUsbSnapshot(station: UInt8(station))
           DispatchQueue.main.async { result(response) }
         }
       default:
@@ -42,12 +42,17 @@ class MainFlutterWindow: NSWindow {
     contentMinSize = NSSize(width: 560, height: 460)
   }
 
-  private static func readSigmaUsbModel(station: UInt8) -> Any {
+  private static func readSigmaUsbSnapshot(station: UInt8) -> Any {
     var model = [CChar](repeating: 0, count: 17)
-    let status = model.withUnsafeMutableBufferPointer {
-      SigmaUsbReadModel(station, $0.baseAddress!)
+    var words = [UInt16](repeating: 0, count: 3)
+    let status = model.withUnsafeMutableBufferPointer { modelBuffer in
+      words.withUnsafeMutableBufferPointer { wordBuffer in
+        SigmaUsbReadSnapshot(station, modelBuffer.baseAddress!, wordBuffer.baseAddress!)
+      }
     }
-    if status == SigmaUsbSuccess { return String(cString: model) }
+    if status == SigmaUsbSuccess {
+      return ["model": String(cString: model), "words": words.map(Int.init)] as [String: Any]
+    }
     let code: String
     switch status {
     case SigmaUsbNotFound: code = "not_found"

@@ -59,7 +59,7 @@ class _StudioShell extends StatefulWidget {
 class _StudioShellState extends State<_StudioShell> {
   final _project = GlobalKey<ProjectWorkspaceState>();
   final _gateway = GlobalKey<GatewayWorkspaceState>();
-  bool _controllerOnline = false;
+  String? _onlineController;
   final _documents = <_Document>{};
   _Document? _document;
   ParameterSnapshot? _snapshot;
@@ -327,7 +327,7 @@ class _StudioShellState extends State<_StudioShell> {
                             openTrace: () => _open(_Document.trace),
                             connectOnline: _connectOnline,
                             disconnectOnline: _disconnectOnline,
-                            controllerOnline: _controllerOnline,
+                            controllerOnline: _onlineController != null,
                           ),
                         ),
                         ExcludeFocus(
@@ -368,8 +368,8 @@ class _StudioShellState extends State<_StudioShell> {
                           excluding: _document != _Document.online,
                           child: GatewayWorkspace(
                             key: _gateway,
-                            onConnectionChanged: (online) =>
-                                setState(() => _controllerOnline = online),
+                            onConnectionChanged: (device) =>
+                                setState(() => _onlineController = device),
                           ),
                         ),
                       ],
@@ -415,6 +415,17 @@ class _StudioShellState extends State<_StudioShell> {
           child: ListView(
             padding: const EdgeInsets.all(5),
             children: [
+              if (_onlineController case final model?)
+                Material(
+                  color: workBlue,
+                  child: ListTile(
+                    dense: true,
+                    textColor: Colors.white,
+                    title: Text(model, overflow: TextOverflow.ellipsis),
+                    subtitle: const Text('ONLINE'),
+                    onTap: _connectOnline,
+                  ),
+                ),
               for (final (index, axis) in axes.indexed)
                 Container(
                   margin: const EdgeInsets.only(bottom: 4),

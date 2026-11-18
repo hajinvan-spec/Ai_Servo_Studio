@@ -2,7 +2,7 @@
 
 **Home → Connect the SERVOPACK.**에서 게이트웨이 프로그램이 실행되는 컴퓨터의 주소와 게이트웨이가 발급한 토큰을 입력한다. 게이트웨이는 프로필에 설정된 컨트롤러의 Modbus/TCP 레지스터를 읽는다. 화면에 표시하는 컨트롤러명, 신호명, 단위와 환산은 현장 매핑에 따른다. [MPiec 서버 구성](https://www.yaskawa.com/downloads/search-index/details?docnum=AN.MPIEC.13&showType=details) · [MPiec 워드 순서](https://www.yaskawa.com/delegate/getAttachment?cmd=documents&documentId=TN.MPIEC.02&documentName=TN.MPIEC.02+-+Endianness+and+Byte+Swapping.pdf)
 
-macOS에서는 **USB 인식 확인**으로 CN7 포트의 장치를 확인한다. **USB 모델 읽기**는 입력한 국번에 Sigma-7 모델명만 조회하고 검증된 응답을 표시한다. 기본 국번은 1이다. 이 기능은 Android 버전 14 소스의 USB Bulk 전송과 MEMOBUS 모델 조회를 참고했으며 게이트웨이 주소·토큰이 필요 없다. 파라미터 조회와 장치 제어는 이 경로에서 제공하지 않는다.
+macOS에서 **USB 연결**은 CN7을 통해 Sigma-7 모델명, 피드백 속도 원본값, 현재 알람과 드라이브 상태를 약 1초마다 읽는다. 기본 국번은 1이다. 첫 조회가 성공하면 **USB ONLINE**이 표시되며, 실패하면 **USB OFFLINE**으로 전환하고 마지막 성공값을 구분해 표시한다. **USB 다시 시도**는 조회를 재개하고 **USB 연결 해제**는 조회를 중지한다. 이 경로는 Android 버전 14 소스의 USB Bulk 전송과 MEMOBUS 읽기를 참고했으며 게이트웨이 주소·토큰이 필요 없다.
 
 ## 현장 입력
 

@@ -210,45 +210,65 @@ void main() {
     },
   );
 
-  testWidgets('distinguishes macOS USB detection from gateway online status', (
-    tester,
-  ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    const channel = MethodChannel('ai_servo_studio/usb');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    var detected = true;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'hasSigmaUsb') return detected;
-      expect(call.method, 'readSigmaUsbModel');
-      expect(call.arguments, 1);
-      return 'SGD7S-R90A20A';
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  testWidgets(
+    'marks USB online from live reads and clears it on a failed poll',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1160, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const channel = MethodChannel('ai_servo_studio/usb');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var connected = true;
+      var reads = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'hasSigmaUsb') return connected;
+        expect(call.method, 'readSigmaUsbSnapshot');
+        expect(call.arguments, 1);
+        reads++;
+        if (!connected) throw PlatformException(code: 'not_found');
+        return {
+          'model': 'SGD7S-R90A20A',
+          'words': [0, 0, 6],
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    await tester.pumpWidget(const ServoStudioApp());
-    await _waitForCsv(tester);
-    await tester.tap(find.text('Connect the SERVOPACK.'));
-    await tester.pumpAndSettle();
-    final check = find.text('USB 인식 확인');
-    await tester.tap(check);
-    await tester.pumpAndSettle();
-    expect(find.text('USB 인식됨 · YASKAWA SIGMA SERIES'), findsOneWidget);
-    expect(find.text('CONTROLLER ONLINE'), findsNothing);
-    await tester.tap(find.widgetWithText(WinButton, 'USB 모델 읽기'));
-    await tester.pumpAndSettle();
-    expect(find.text('USB 응답 확인 · SGD7S-R90A20A · 국번 1'), findsOneWidget);
-    expect(find.text('CONTROLLER ONLINE'), findsNothing);
+      await tester.pumpWidget(const ServoStudioApp());
+      await _waitForCsv(tester);
+      await tester.tap(find.text('Connect the SERVOPACK.'));
+      await tester.pumpAndSettle();
+      final check = find.text('USB 인식 확인');
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect(find.text('USB 인식됨 · YASKAWA SIGMA SERIES'), findsOneWidget);
+      expect(find.text('USB ONLINE'), findsNothing);
+      await tester.tap(find.widgetWithText(WinButton, 'USB 연결'));
+      await tester.pumpAndSettle();
+      expect(find.text('USB ONLINE'), findsOneWidget);
+      expect(find.text('ONLINE'), findsOneWidget);
+      expect(find.text('SGD7S-R90A20A · 국번 1'), findsOneWidget);
+      expect(find.text('0x0006'), findsOneWidget);
+      expect(reads, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(reads, 2);
 
-    detected = false;
-    await tester.tap(check);
-    await tester.pumpAndSettle();
-    expect(
-      find.text('macOS USB 목록에 YASKAWA SIGMA SERIES가 없습니다.'),
-      findsOneWidget,
-    );
-  });
+      connected = false;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('USB OFFLINE'), findsOneWidget);
+      expect(find.text('ONLINE'), findsNothing);
+      expect(find.textContaining('Last successful sample'), findsOneWidget);
+      expect(reads, 3);
+      await tester.tap(find.widgetWithText(WinButton, 'USB 연결 해제'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(reads, 3);
+    },
+  );
 
   testWidgets(
     'uses the offline model and SERVOPACK menu before opening the parameter grid',

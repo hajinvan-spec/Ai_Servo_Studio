@@ -13,7 +13,7 @@ const _usbChannel = MethodChannel('ai_servo_studio/usb');
 class GatewayWorkspace extends StatefulWidget {
   const GatewayWorkspace({super.key, required this.onConnectionChanged});
 
-  final ValueChanged<bool> onConnectionChanged;
+  final ValueChanged<String?> onConnectionChanged;
 
   @override
   State<GatewayWorkspace> createState() => GatewayWorkspaceState();
@@ -28,7 +28,8 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
   Timer? _timer;
   String? _error;
   String? _usbStatus;
-  String? _usbModelStatus;
+  int? _usbStation;
+  bool get _hasSession => _usbStation != null || _client != null;
   bool _checkingUsb = false;
   bool _reading = false;
   bool _online = false;
@@ -52,13 +53,15 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
       _online = false;
       _reading = false;
       _client = null;
+      _usbStation = null;
+      _snapshot = null;
       _error = null;
     });
-    if (wasOnline) widget.onConnectionChanged(false);
+    if (wasOnline) widget.onConnectionChanged(null);
   }
 
   void _connect() {
-    if (_online || _reading) return;
+    if (_hasSession || _reading) return;
     try {
       final client = GatewayClient(_origin.text, _token.text);
       _client = client;
@@ -91,61 +94,80 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
     });
   }
 
-  Future<void> _readUsbModel() async {
-    if (_checkingUsb) return;
+  void _connectUsb() {
+    if (_hasSession || _checkingUsb || _reading) return;
     final station = int.tryParse(_station.text.trim());
     if (station == null || station < 1 || station > 239) {
-      setState(() => _usbModelStatus = '국번은 1~239 사이의 숫자를 입력하세요.');
+      setState(() => _error = '국번은 1~239 사이의 숫자를 입력하세요.');
       return;
     }
-    setState(() {
-      _checkingUsb = true;
-      _usbModelStatus = null;
-    });
-    var status = 'USB 모델을 읽을 수 없습니다.';
+    _usbStation = station;
+    _snapshot = null;
+    _poll(++_generation);
+  }
+
+  Future<GatewaySnapshot> _readUsbSnapshot(int station) async {
     try {
-      final model = await _usbChannel.invokeMethod<String>(
-        'readSigmaUsbModel',
+      final response = await _usbChannel.invokeMethod<Object>(
+        'readSigmaUsbSnapshot',
         station,
       );
-      if (model != null) status = 'USB 응답 확인 · $model · 국번 $station';
+      if (response
+          case {
+            'model': final String model,
+            'words': [int speed, int alarm, int status],
+          }
+          when model.isNotEmpty &&
+              [
+                speed,
+                alarm,
+                status,
+              ].every((word) => word >= 0 && word <= 0xFFFF)) {
+        return GatewaySnapshot(model, DateTime.now(), [
+          GatewaySignal('speed', '피드백 속도 (원본)', '', speed.toSigned(16), [
+            speed,
+          ]),
+          GatewaySignal('alarm', '알람 코드', '', alarm, [alarm]),
+          GatewaySignal('status', '드라이브 상태 (원본)', '', status, [status]),
+        ]);
+      }
+      throw const GatewayException('서보의 응답 형식을 확인할 수 없습니다.');
     } on PlatformException catch (error) {
-      status = switch (error.code) {
+      throw GatewayException(switch (error.code) {
         'not_found' => 'YASKAWA USB 장치가 없습니다.',
         'multiple' => 'YASKAWA USB 장치가 여러 대입니다. 조회할 장치 한 대를 연결하세요.',
         'no_response' => '국번 $station에서 응답이 없습니다. Android 앱의 국번을 확인하세요.',
         'invalid_response' => '서보의 응답 형식을 확인할 수 없습니다.',
         _ => 'USB 인터페이스를 열거나 읽을 수 없습니다.',
-      };
+      });
     } on MissingPluginException {
-      status = '이 앱 빌드에는 USB 모델 읽기 기능이 없습니다.';
+      throw const GatewayException('이 앱 빌드에는 USB 온라인 기능이 없습니다.');
     }
-    if (!mounted) return;
-    setState(() {
-      _usbModelStatus = status;
-      _checkingUsb = false;
-    });
   }
 
   Future<void> _poll(int generation) async {
     final client = _client;
-    if (client == null || _reading) return;
+    final station = _usbStation;
+    if ((client == null && station == null) || _reading) return;
     setState(() {
       _error = null;
       _reading = true;
     });
     try {
-      final sample = await client.poll();
+      final sample = station == null
+          ? await client!.poll()
+          : await _readUsbSnapshot(station);
       if (!mounted || generation != _generation) return;
       final wasOnline = _online;
+      final previousModel = _snapshot?.controller;
       setState(() {
         _snapshot = sample;
         _online = true;
         _reading = false;
       });
-      if (!wasOnline) {
-        _token.clear();
-        widget.onConnectionChanged(true);
+      if (!wasOnline && station == null) _token.clear();
+      if (!wasOnline || previousModel != sample.controller) {
+        widget.onConnectionChanged(sample.controller);
       }
       _timer = Timer(const Duration(seconds: 1), () => _poll(generation));
     } on GatewayException catch (error) {
@@ -157,14 +179,15 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
         _reading = false;
         if (_snapshot == null) _client = null;
       });
-      if (wasOnline) widget.onConnectionChanged(false);
+      if (wasOnline) widget.onConnectionChanged(null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final sample = _snapshot;
-    final locked = _client != null;
+    final usbActive = _usbStation != null;
+    final locked = _hasSession;
     return Material(
       color: Colors.white,
       child: ListView(
@@ -175,7 +198,7 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
               'SERVOPACK USB (CN7)',
               style: TextStyle(fontSize: 20, color: headerBlue),
             ),
-            const Text('주소나 토큰 없이 USB로 서보의 모델명을 읽습니다.'),
+            const Text('USB로 서보의 속도, 알람, 상태값을 읽습니다.'),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -185,118 +208,135 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
                   width: 108,
                   child: TextField(
                     controller: _station,
-                    enabled: !_checkingUsb,
+                    enabled: !locked && !_checkingUsb,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(labelText: 'USB 국번'),
-                    onSubmitted: (_) => _readUsbModel(),
+                    onSubmitted: (_) => _connectUsb(),
                   ),
                 ),
                 WinButton(
-                  'USB 모델 읽기',
+                  'USB 연결',
                   icon: Icons.usb,
-                  onPressed: _checkingUsb ? null : _readUsbModel,
+                  onPressed: locked || _checkingUsb ? null : _connectUsb,
                 ),
-                TextButton(
-                  onPressed: _checkingUsb ? null : _checkUsb,
-                  child: const Text('USB 인식 확인'),
-                ),
+                if (usbActive) ...[
+                  WinButton('USB 연결 해제', onPressed: disconnect),
+                  if (!_online && !_reading)
+                    WinButton('USB 다시 시도', onPressed: () => _poll(_generation)),
+                  Text(
+                    _online
+                        ? 'USB ONLINE'
+                        : _reading
+                        ? 'USB 읽는 중…'
+                        : 'USB OFFLINE',
+                    style: TextStyle(
+                      color: _online ? const Color(0xFF246B36) : Colors.black54,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ] else
+                  TextButton(
+                    onPressed: _checkingUsb ? null : _checkUsb,
+                    child: const Text('USB 인식 확인'),
+                  ),
               ],
             ),
             if (_usbStatus case final status?) Text(status),
-            if (_usbModelStatus case final status?) Text(status),
-            const Divider(height: 24),
+            if (!usbActive) const Divider(height: 24),
           ],
-          const Text(
-            'Connect through Device Gateway',
-            style: TextStyle(fontSize: 20, color: headerBlue),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Gateway address는 게이트웨이를 실행한 컴퓨터의 HTTP(S) 주소입니다. '
-            'Gateway token은 그 게이트웨이에서 발급합니다.',
-          ),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: const Text('주소와 토큰 찾기'),
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '앱과 같은 컴퓨터에서 실행 중이면 기본 주소를 사용합니다. '
-                  '다른 컴퓨터에서 실행 중이면 운영자가 설정한 HTTPS 주소를 입력합니다. '
-                  '토큰은 실행 터미널의 Gateway token 또는 운영자가 전달한 값을 사용합니다.',
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: locked
-                      ? null
-                      : () => setState(() {
-                          _origin.text = _localGatewayAddress;
-                          _error = null;
-                        }),
-                  child: const Text('같은 컴퓨터의 기본 주소 입력'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _origin,
-            enabled: !locked,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Gateway address',
-              hintText: 'https://gateway.example:8765',
+          if (!usbActive) ...[
+            const Text(
+              'Connect through Device Gateway',
+              style: TextStyle(fontSize: 20, color: headerBlue),
             ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _token,
-            enabled: !locked,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(labelText: 'Gateway token'),
-            onSubmitted: (_) => _connect(),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              WinButton(
-                'Connect',
-                icon: Icons.link,
-                onPressed: locked ? null : _connect,
+            const SizedBox(height: 8),
+            const Text(
+              'Gateway address는 게이트웨이를 실행한 컴퓨터의 HTTP(S) 주소입니다. '
+              'Gateway token은 그 게이트웨이에서 발급합니다.',
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('주소와 토큰 찾기'),
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '앱과 같은 컴퓨터에서 실행 중이면 기본 주소를 사용합니다. '
+                    '다른 컴퓨터에서 실행 중이면 운영자가 설정한 HTTPS 주소를 입력합니다. '
+                    '토큰은 실행 터미널의 Gateway token 또는 운영자가 전달한 값을 사용합니다.',
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: locked
+                        ? null
+                        : () => setState(() {
+                            _origin.text = _localGatewayAddress;
+                            _error = null;
+                          }),
+                    child: const Text('같은 컴퓨터의 기본 주소 입력'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _origin,
+              enabled: !locked,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'Gateway address',
+                hintText: 'https://gateway.example:8765',
               ),
-              WinButton(
-                'Disconnect',
-                icon: Icons.link_off,
-                onPressed: locked ? disconnect : null,
-              ),
-              if (locked && !_online && !_reading)
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _token,
+              enabled: !locked,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'Gateway token'),
+              onSubmitted: (_) => _connect(),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
                 WinButton(
-                  'Retry',
-                  icon: Icons.refresh,
-                  onPressed: () => _poll(_generation),
+                  'Connect',
+                  icon: Icons.link,
+                  onPressed: locked ? null : _connect,
                 ),
-              Text(
-                _online
-                    ? 'CONTROLLER ONLINE'
-                    : _reading
-                    ? 'READING…'
-                    : 'OFFLINE',
-                style: TextStyle(
-                  color: _online ? const Color(0xFF246B36) : Colors.black54,
-                  fontWeight: FontWeight.w700,
+                WinButton(
+                  'Disconnect',
+                  icon: Icons.link_off,
+                  onPressed: locked ? disconnect : null,
                 ),
-              ),
-            ],
-          ),
+                if (locked && !_online && !_reading)
+                  WinButton(
+                    'Retry',
+                    icon: Icons.refresh,
+                    onPressed: () => _poll(_generation),
+                  ),
+                Text(
+                  _online
+                      ? 'CONTROLLER ONLINE'
+                      : _reading
+                      ? 'READING…'
+                      : 'OFFLINE',
+                  style: TextStyle(
+                    color: _online ? const Color(0xFF246B36) : Colors.black54,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (_error case final message?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -308,7 +348,9 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
           if (sample != null) ...[
             const Divider(height: 24),
             Text(
-              sample.controller,
+              usbActive
+                  ? '${sample.controller} · 국번 $_usbStation'
+                  : sample.controller,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
@@ -328,7 +370,15 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
                     DataRow(
                       cells: [
                         DataCell(Text(signal.label)),
-                        DataCell(Text(signal.value.toStringAsPrecision(7))),
+                        DataCell(
+                          Text(
+                            usbActive && signal.key == 'alarm'
+                                ? signal.value == 0
+                                      ? '없음'
+                                      : 'A.${signal.value.toInt().toRadixString(16).toUpperCase().padLeft(3, '0')}'
+                                : signal.value.toStringAsPrecision(7),
+                          ),
+                        ),
                         DataCell(Text(signal.unit)),
                         DataCell(
                           Text(

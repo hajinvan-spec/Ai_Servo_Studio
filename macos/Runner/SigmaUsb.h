@@ -10,5 +10,5 @@ typedef enum {
   SigmaUsbInvalidResponse
 } SigmaUsbResult;
 
-// Read the 16-byte Sigma-7 model string. No operation can write a register.
-SigmaUsbResult SigmaUsbReadModel(uint8_t station, char model[17]);
+// Model string and raw speed, alarm, and status words, in that order.
+SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t words[3]);

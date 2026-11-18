@@ -40,8 +40,47 @@ static IOUSBInterfaceInterface245 **getInterface(io_service_t service) {
   return interface;
 }
 
-static SigmaUsbResult readModel(
-    IOUSBInterfaceInterface245 **interface, uint8_t station, char model[17]) {
+static SigmaUsbResult readWords(
+    IOUSBInterfaceInterface245 **interface, UInt8 output, UInt8 input,
+    uint8_t station, uint16_t reg, uint8_t count, uint8_t *data) {
+  uint32_t address = 0x80000000u + 2u * reg;
+  uint8_t request[] = {station, 0x42, 0xFF, 0, 1, 0x12, 0, count,
+                       address >> 24, address >> 16, address >> 8, address, 0, 0};
+  uint16_t crc = crc16(request, sizeof(request) - 2);
+  request[12] = crc & 0xFF;
+  request[13] = crc >> 8;
+  if ((*interface)->WritePipeTO(interface, output, request, sizeof(request), 250, 350) != kIOReturnSuccess) {
+    return SigmaUsbUnavailable;
+  }
+
+  uint8_t response[64] = {0};
+  const UInt32 payload = 2u * count;
+  const UInt32 expected = 10u + payload;
+  UInt32 used = 0;
+  for (int fragment = 0; used < expected && fragment < 4; ++fragment) {
+    UInt32 received = sizeof(response) - used;
+    IOReturn result = (*interface)->ReadPipeTO(
+        interface, input, response + used, &received, 350, 500);
+    if (result == kIOReturnTimeout || result == kIOUSBTransactionTimeout) {
+      return used == 0 ? SigmaUsbNoResponse : SigmaUsbInvalidResponse;
+    }
+    if (result != kIOReturnSuccess) return SigmaUsbUnavailable;
+    if (received == 0 || received > sizeof(response) - used) return SigmaUsbInvalidResponse;
+    used += received;
+    if (used >= 2 && (response[1] & 0x80)) return SigmaUsbInvalidResponse;
+  }
+
+  if (used != expected || memcmp(request, response, 8) != 0 ||
+      crc16(response, expected - 2) != (response[expected - 2] | (response[expected - 1] << 8))) {
+    return SigmaUsbInvalidResponse;
+  }
+  memcpy(data, response + 8, payload);
+  return SigmaUsbSuccess;
+}
+
+static SigmaUsbResult readSnapshot(
+    IOUSBInterfaceInterface245 **interface, uint8_t station,
+    char model[17], uint16_t words[3]) {
   UInt8 count = 0, output = 0, input = 0;
   if ((*interface)->GetNumEndpoints(interface, &count) != kIOReturnSuccess) {
     return SigmaUsbUnavailable;
@@ -57,46 +96,31 @@ static SigmaUsbResult readModel(
   }
   if (!input || !output) return SigmaUsbUnavailable;
 
-  // MEMOBUS 42h/01h, eight 16-bit words at model register C800h.
-  uint8_t request[] = {station, 0x42, 0xFF, 0, 1, 0x12, 0, 8, 0x80, 1, 0x90, 0, 0, 0};
-  uint16_t crc = crc16(request, sizeof(request) - 2);
-  request[12] = crc & 0xFF;
-  request[13] = crc >> 8;
-  if ((*interface)->WritePipeTO(interface, output, request, sizeof(request), 250, 350) != kIOReturnSuccess) {
-    return SigmaUsbUnavailable;
-  }
-
-  uint8_t response[64] = {0};
-  UInt32 used = 0;
-  while (used < 26) {
-    UInt32 received = sizeof(response) - used;
-    IOReturn result = (*interface)->ReadPipeTO(
-        interface, input, response + used, &received, 350, 500);
-    if (result == kIOReturnTimeout || result == kIOUSBTransactionTimeout) {
-      return used == 0 ? SigmaUsbNoResponse : SigmaUsbInvalidResponse;
-    }
-    if (result != kIOReturnSuccess) return SigmaUsbUnavailable;
-    if (received == 0 || received > sizeof(response) - used) return SigmaUsbInvalidResponse;
-    used += received;
-    if (used >= 2 && (response[1] & 0x80)) return SigmaUsbInvalidResponse;
-  }
-
-  if (used != 26 || memcmp(request, response, 8) != 0 ||
-      crc16(response, 24) != (response[24] | (response[25] << 8))) {
-    return SigmaUsbInvalidResponse;
-  }
+  // Fixed read-only registers from the Sigma-7 Android monitor and identity queries.
+  uint8_t identity[16];
+  SigmaUsbResult result = readWords(interface, output, input, station, 0xC800, 8, identity);
+  if (result != SigmaUsbSuccess) return result;
   size_t length = 0;
-  while (length < 16 && response[8 + length] != 0) {
-    uint8_t character = response[8 + length];
+  while (length < 16 && identity[length] != 0) {
+    uint8_t character = identity[length];
     if (character < 32 || character > 126) return SigmaUsbInvalidResponse;
     model[length++] = (char)character;
   }
   while (length && model[length - 1] == ' ') --length;
   model[length] = '\0';
-  return length && strncmp(model, "SGD7", 4) == 0 ? SigmaUsbSuccess : SigmaUsbInvalidResponse;
+  if (strncmp(model, "SGD7", 4) != 0) return SigmaUsbInvalidResponse;
+
+  const uint16_t registers[] = {0xE000, 0xE50A, 0xE51B};
+  for (size_t index = 0; index < sizeof(registers) / sizeof(registers[0]); ++index) {
+    uint8_t word[2];
+    result = readWords(interface, output, input, station, registers[index], 1, word);
+    if (result != SigmaUsbSuccess) return result;
+    words[index] = (uint16_t)(word[0] << 8 | word[1]);
+  }
+  return SigmaUsbSuccess;
 }
 
-SigmaUsbResult SigmaUsbReadModel(uint8_t station, char model[17]) {
+SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t words[3]) {
   if (station == 0 || station >= 0xF0) return SigmaUsbInvalidResponse;
   io_iterator_t devices = 0;
   if (IOServiceGetMatchingServices(
@@ -141,7 +165,7 @@ SigmaUsbResult SigmaUsbReadModel(uint8_t station, char model[17]) {
   SigmaUsbResult status = SigmaUsbUnavailable;
   // Use the ordinary open, without seizing an interface from another process.
   if ((*interface)->USBInterfaceOpen(interface) == kIOReturnSuccess) {
-    status = readModel(interface, station, model);
+    status = readSnapshot(interface, station, model, words);
     (*interface)->USBInterfaceClose(interface);
   }
   (*interface)->Release(interface);
