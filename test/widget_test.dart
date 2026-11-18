@@ -210,6 +210,40 @@ void main() {
     },
   );
 
+  testWidgets('distinguishes macOS USB detection from gateway online status', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('ai_servo_studio/usb');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var detected = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'hasSigmaUsb');
+      return detected;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(const ServoStudioApp());
+    await _waitForCsv(tester);
+    await tester.tap(find.text('Connect the SERVOPACK.'));
+    await tester.pumpAndSettle();
+    final check = find.text('USB 인식 확인');
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(find.text('USB 인식됨 · YASKAWA SIGMA SERIES'), findsOneWidget);
+    expect(find.text('CONTROLLER ONLINE'), findsNothing);
+
+    detected = false;
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('macOS USB 목록에 YASKAWA SIGMA SERIES가 없습니다.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'uses the offline model and SERVOPACK menu before opening the parameter grid',
     (tester) async {

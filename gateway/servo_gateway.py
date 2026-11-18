@@ -239,6 +239,14 @@ def main():
             if args.generate_token:
                 print(f"Gateway token: {token}", flush=True)
             gateway.serve_forever()
+    except FileNotFoundError as error:
+        if error.filename == str(args.profile):
+            parser.exit(
+                2, f"Gateway profile missing: {args.profile}\n"
+                "Create a profile with your Modbus/TCP controller settings. "
+                "A SERVOPACK connected by USB cannot use this gateway.\n",
+            )
+        parser.exit(2, f"Gateway setup failed: {error}\n")
     except (AttributeError, TypeError, OSError, ValueError, OverflowError) as error:
         parser.exit(2, f"Gateway setup failed: {error}\n")
     except KeyboardInterrupt:

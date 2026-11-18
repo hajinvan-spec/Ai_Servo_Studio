@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../online/gateway_client.dart';
 import 'sigmawin_shell.dart';
 
 const _localGatewayAddress = 'http://127.0.0.1:8765';
+const _usbChannel = MethodChannel('ai_servo_studio/usb');
 
 class GatewayWorkspace extends StatefulWidget {
   const GatewayWorkspace({super.key, required this.onConnectionChanged});
@@ -23,6 +26,8 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
   GatewaySnapshot? _snapshot;
   Timer? _timer;
   String? _error;
+  String? _usbStatus;
+  bool _checkingUsb = false;
   bool _reading = false;
   bool _online = false;
   int _generation = 0;
@@ -59,6 +64,28 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
     } on GatewayException catch (error) {
       setState(() => _error = error.message);
     }
+  }
+
+  Future<void> _checkUsb() async {
+    setState(() => _checkingUsb = true);
+    var status = 'macOS USB 목록을 확인할 수 없습니다.';
+    try {
+      final found = await _usbChannel.invokeMethod<bool>('hasSigmaUsb');
+      if (found == true) {
+        status = 'USB 인식됨 · YASKAWA SIGMA SERIES';
+      } else if (found == false) {
+        status = 'macOS USB 목록에 YASKAWA SIGMA SERIES가 없습니다.';
+      }
+    } on PlatformException {
+      // Show the registry error status.
+    } on MissingPluginException {
+      // Show the same status if the native method is unavailable.
+    }
+    if (!mounted) return;
+    setState(() {
+      _usbStatus = status;
+      _checkingUsb = false;
+    });
   }
 
   Future<void> _poll(int generation) async {
@@ -104,6 +131,22 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
+          if (defaultTargetPlatform == TargetPlatform.macOS) ...[
+            const Text(
+              'SERVOPACK USB (CN7)',
+              style: TextStyle(fontSize: 20, color: headerBlue),
+            ),
+            const Text('USB 인식 여부를 확인합니다. USB 파라미터 읽기는 아직 지원하지 않습니다.'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _checkingUsb ? null : _checkUsb,
+                child: const Text('USB 인식 확인'),
+              ),
+            ),
+            if (_usbStatus case final status?) Text(status),
+            const Divider(height: 24),
+          ],
           const Text(
             'Connect through Device Gateway',
             style: TextStyle(fontSize: 20, color: headerBlue),
