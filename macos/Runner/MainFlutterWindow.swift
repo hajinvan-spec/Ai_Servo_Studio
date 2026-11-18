@@ -3,6 +3,8 @@ import FlutterMacOS
 import IOKit
 
 class MainFlutterWindow: NSWindow {
+  private static let usbQueue = DispatchQueue(label: "ai_servo_studio.usb", qos: .userInitiated)
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -14,20 +16,47 @@ class MainFlutterWindow: NSWindow {
       name: "ai_servo_studio/usb",
       binaryMessenger: flutterViewController.engine.binaryMessenger
     ).setMethodCallHandler { call, result in
-      guard call.method == "hasSigmaUsb" else {
+      switch call.method {
+      case "hasSigmaUsb":
+        if let detected = MainFlutterWindow.hasSigmaUsb() {
+          result(detected)
+        } else {
+          result(FlutterError(code: "usb_registry", message: nil, details: nil))
+        }
+      case "readSigmaUsbModel":
+        guard let station = call.arguments as? Int, (1...239).contains(station) else {
+          result(FlutterError(code: "station", message: nil, details: nil))
+          return
+        }
+        MainFlutterWindow.usbQueue.async {
+          let response = MainFlutterWindow.readSigmaUsbModel(station: UInt8(station))
+          DispatchQueue.main.async { result(response) }
+        }
+      default:
         result(FlutterMethodNotImplemented)
-        return
-      }
-      if let detected = MainFlutterWindow.hasSigmaUsb() {
-        result(detected)
-      } else {
-        result(FlutterError(code: "usb_registry", message: nil, details: nil))
       }
     }
 
     super.awakeFromNib()
     title = "AI Servo Studio"
     contentMinSize = NSSize(width: 560, height: 460)
+  }
+
+  private static func readSigmaUsbModel(station: UInt8) -> Any {
+    var model = [CChar](repeating: 0, count: 17)
+    let status = model.withUnsafeMutableBufferPointer {
+      SigmaUsbReadModel(station, $0.baseAddress!)
+    }
+    if status == SigmaUsbSuccess { return String(cString: model) }
+    let code: String
+    switch status {
+    case SigmaUsbNotFound: code = "not_found"
+    case SigmaUsbMultipleDevices: code = "multiple"
+    case SigmaUsbNoResponse: code = "no_response"
+    case SigmaUsbInvalidResponse: code = "invalid_response"
+    default: code = "usb_unavailable"
+    }
+    return FlutterError(code: code, message: nil, details: nil)
   }
 
   private static func hasSigmaUsb() -> Bool? {

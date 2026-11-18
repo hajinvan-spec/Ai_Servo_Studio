@@ -220,8 +220,10 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     var detected = true;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      expect(call.method, 'hasSigmaUsb');
-      return detected;
+      if (call.method == 'hasSigmaUsb') return detected;
+      expect(call.method, 'readSigmaUsbModel');
+      expect(call.arguments, 1);
+      return 'SGD7S-R90A20A';
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
@@ -233,6 +235,10 @@ void main() {
     await tester.tap(check);
     await tester.pumpAndSettle();
     expect(find.text('USB 인식됨 · YASKAWA SIGMA SERIES'), findsOneWidget);
+    expect(find.text('CONTROLLER ONLINE'), findsNothing);
+    await tester.tap(find.widgetWithText(WinButton, 'USB 모델 읽기'));
+    await tester.pumpAndSettle();
+    expect(find.text('USB 응답 확인 · SGD7S-R90A20A · 국번 1'), findsOneWidget);
     expect(find.text('CONTROLLER ONLINE'), findsNothing);
 
     detected = false;
