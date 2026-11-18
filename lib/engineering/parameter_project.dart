@@ -35,7 +35,7 @@ class ParameterProject {
 
   String encode() {
     Map<String, Object> encodeSnapshot(ParameterSnapshot snapshot) {
-      final registers = <List<int>>[
+      final registers = <List<int?>>[
         for (final (row, parameter) in snapshot.catalog.parameters.indexed)
           for (final (axis, value) in parameter.values.indexed)
             if (value.register case final info?)
@@ -112,13 +112,16 @@ class ParameterProject {
     final rows = <int, List<SigmaValue>>{};
     final seen = <(int, int)>{};
     for (final field in fields) {
-      if (field case [int row, int axis, int size, int flag]
+      if (field case [int row, int axis, final size, final flag]
           when row >= 0 &&
               row < catalog.parameters.length &&
               axis >= 0 &&
               axis < catalog.axes.length &&
-              const {1, 2, 4}.contains(size) &&
-              const {0, 1}.contains(flag) &&
+              (size == null ||
+                  (size is int && const {1, 2, 4}.contains(size))) &&
+              (flag == null || (flag is int && const {0, 1}.contains(flag))) &&
+              (size != null || flag == null) &&
+              catalog.parameters[row].values[axis].csvText.isNotEmpty &&
               seen.add((row, axis))) {
         final values = rows.putIfAbsent(
           row,
@@ -126,7 +129,7 @@ class ParameterProject {
         );
         values[axis] = SigmaValue.fromCell(
           values[axis].csvText,
-          register: (sizeBytes: size, btoFlag: flag),
+          register: (sizeBytes: size as int?, btoFlag: flag as int?),
         );
       } else {
         throw invalid;
@@ -137,7 +140,13 @@ class ParameterProject {
       parameters: [
         for (final (row, parameter) in catalog.parameters.indexed)
           if (rows[row] case final values?)
-            parameter.withValues(values)
+            parameter.withValues([
+              for (final value in values)
+                if (value.register == null && value.csvText.isEmpty)
+                  SigmaValue.missing()
+                else
+                  value,
+            ])
           else
             parameter,
       ],
@@ -177,9 +186,10 @@ List<ParameterDifference> compareParameterAxes(
     throw const FormatException('비교하려면 동일한 모델의 축을 선택하세요.');
   }
 
-  Map<String, SigmaParameter> index(SigmaCatalog catalog) {
+  Map<String, SigmaParameter> index(SigmaCatalog catalog, int axis) {
     final result = <String, SigmaParameter>{};
     for (final parameter in catalog.parameters) {
+      if (parameter.values[axis].isMissing) continue;
       final key = parameter.number.toUpperCase();
       if (result.containsKey(key)) {
         throw FormatException('${parameter.number} 번호가 두 번 이상 있어 비교할 수 없습니다.');
@@ -189,8 +199,8 @@ List<ParameterDifference> compareParameterAxes(
     return result;
   }
 
-  final old = index(baseline);
-  final next = index(candidate);
+  final old = index(baseline, baselineAxis);
+  final next = index(candidate, candidateAxis);
   final differences = <ParameterDifference>[];
   for (final key in {...old.keys, ...next.keys}) {
     final before = old[key];

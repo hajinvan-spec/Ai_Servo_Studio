@@ -175,9 +175,13 @@ class _ParameterGridState extends State<ParameterGrid> {
         position & const Size(1, 1),
         overlay.size,
       ),
-      items: const [
-        PopupMenuItem(value: 'copy', child: Text('Copy')),
-        PopupMenuItem(value: 'info', child: Text('Parameter Information')),
+      items: [
+        if (!value.isMissing)
+          const PopupMenuItem(value: 'copy', child: Text('Copy')),
+        const PopupMenuItem(
+          value: 'info',
+          child: Text('Parameter Information'),
+        ),
       ],
     );
     if (!mounted || action == null) return;
@@ -205,13 +209,18 @@ class _ParameterGridState extends State<ParameterGrid> {
             [
               '${axis.model}  ·  ${axis.name}',
               'Unit  ${parameter.unit}',
-              'Raw value  ${value.raw}',
-              if (value.register case final register?) ...[
-                'Storage Size  ${register.sizeBytes} bytes',
-                'BTO Flag  ${register.btoFlag}',
-              ] else ...[
-                'Description  ${value.display}',
-                'CSV  ${value.csvText}',
+              if (value.isMissing)
+                'Parameter absent from this axis'
+              else ...[
+                'Raw value  ${value.raw}',
+                if (value.register case final register?) ...[
+                  if (register.sizeBytes case final size?)
+                    'Storage Size  $size bytes',
+                  if (register.btoFlag case final flag?) 'BTO Flag  $flag',
+                ] else ...[
+                  'Description  ${value.display}',
+                  'CSV  ${value.csvText}',
+                ],
               ],
               if (spec != null) ...[
                 'Input Range  ${spec.minRaw}–${spec.maxRaw}',
@@ -260,7 +269,7 @@ class _ParameterGridState extends State<ParameterGrid> {
                         const Expanded(
                           child: Center(
                             child: Text(
-                              'Open a parameter CSV or USRS from Import.',
+                              'Open a parameter CSV, USR, or USRS from Import.',
                             ),
                           ),
                         )
@@ -852,8 +861,12 @@ class _ParameterGridState extends State<ParameterGrid> {
         'Default Setting: ${spec.defaultRaw}',
         if (displayRaw != null) 'Setting: ${spec.toPhysical(displayRaw)}',
       ],
-      if (value.register case final register?)
-        'USRS · ${register.sizeBytes} bytes · BTO Flag ${register.btoFlag}',
+      if (value.isMissing) 'Parameter absent from this axis',
+      if (value.register case final register?) ...[
+        'SigmaWin+ backup',
+        if (register.sizeBytes case final size?) '$size bytes',
+        if (register.btoFlag case final flag?) 'BTO Flag $flag',
+      ],
       if (value.csvText.isNotEmpty) value.csvText,
     ].join('\n');
     final selectedCell = row == selected && axisIndex == widget.axis;
@@ -864,7 +877,11 @@ class _ParameterGridState extends State<ParameterGrid> {
           _showCellMenu(event.globalPosition, p, axis, value),
       onLongPress: () => _showInfo(p, axis, value),
       child: _cell(
-        _descriptions && value.hasDescription ? value.csvText : value.raw,
+        value.isMissing
+            ? '—'
+            : _descriptions && value.hasDescription
+            ? value.csvText
+            : value.raw,
         width,
         edited
             ? const Color(0xFFB9E7B0)

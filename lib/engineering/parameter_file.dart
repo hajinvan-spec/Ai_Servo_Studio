@@ -7,102 +7,170 @@ final _model = RegExp(
   r'^[A-Z0-9][A-Z0-9-]{0,31}(?:\*{3})?$',
   caseSensitive: false,
 );
-final _hexId = RegExp(r'^[0-9A-Fa-f]{3}$');
-final _decimal = RegExp(r'^-?[0-9]+$');
+final _hexId = RegExp(r'^[0-9A-Fa-f]{1,3}$');
+final _decimal = RegExp(r'^[+-]?[0-9]+$');
+final _unsigned = RegExp(r'^[0-9]+$');
+final _axisKey = RegExp(r'^(UserPrmCnt|UserPrm)(?:-([1-9][0-9]*))?$');
+const _fileType = 'User Parameters Data File';
+const _axisCapacity = 16;
 
 SigmaCatalog parseParameterFile(({String name, Uint8List bytes}) file) {
-  if (!file.name.toLowerCase().endsWith('.usrs')) {
-    return parseSigmaCsv(file.bytes);
-  }
-  return parseSigmaUsrs(file.bytes);
+  final name = file.name.toLowerCase();
+  if (name.endsWith('.usrs')) return parseSigmaUsrs(file.bytes);
+  if (name.endsWith('.usr')) return _parseSigmaBackup(file.bytes, usr: true);
+  return parseSigmaCsv(file.bytes);
 }
 
-/// File-Spec 2, single-axis SigmaWin+ backup. The fields we retain are ASCII.
-/// The source writer uses Shift_JIS and unquoted comma-separated records;
-/// ignore localized metadata rather than decoding it with a guessed charset.
-SigmaCatalog parseSigmaUsrs(Uint8List bytes) {
+SigmaCatalog parseSigmaUsrs(Uint8List bytes) =>
+    _parseSigmaBackup(bytes, usr: false);
+
+/// Reads the ASCII fields from unquoted records in a Shift_JIS container.
+SigmaCatalog _parseSigmaBackup(Uint8List bytes, {required bool usr}) {
   final bom =
       bytes.length >= 3 &&
       bytes[0] == 0xef &&
       bytes[1] == 0xbb &&
       bytes[2] == 0xbf;
-  final lines = const LineSplitter()
-      .convert(latin1.decode(bom ? Uint8List.sublistView(bytes, 3) : bytes))
-      .where((line) => line.isNotEmpty);
+  final lines = const LineSplitter().convert(
+    latin1.decode(bom ? Uint8List.sublistView(bytes, 3) : bytes),
+  );
   final metadata = <String, String>{};
-  final parameters = <SigmaParameter>[];
-  final seen = <String>{};
-  const keys = {
-    'File-Spec',
-    'FileType',
-    'AXIS-NUM',
-    'SERVO-TYPE',
-    'UserPrmCnt',
-  };
+  final axisData = <int, Map<String, List<String>>>{};
+  final counts = <int, int>{};
+  const keys = {'File-Spec', 'FileType', 'AXIS-NUM', 'SERVO-TYPE'};
   for (final line in lines) {
     final fields = line.split(',');
     final key = fields.first;
     if (keys.contains(key)) {
       if (fields.length != 2 || metadata.containsKey(key)) {
-        throw FormatException('USRS 필드 $key가 중복되거나 형식이 다릅니다.');
+        throw FormatException('백업 필드 $key가 중복되거나 형식이 다릅니다.');
       }
-      metadata[key] = fields[1];
-    } else if (key == 'UserPrm') {
-      final parameter = _readParameter(fields);
-      if (!seen.add(parameter.number)) {
-        throw FormatException('USRS에서 ${parameter.number} 번호가 중복됩니다.');
+      metadata[key] = fields[1].trim();
+      continue;
+    }
+    if (!key.startsWith('UserPrm')) continue;
+    final match = _axisKey.firstMatch(key);
+    final suffix = match?.group(2);
+    final axis = suffix == null ? 1 : _parseUnsigned(suffix);
+    if (match == null ||
+        axis == null ||
+        axis > _axisCapacity ||
+        suffix == '1') {
+      throw FormatException('백업의 축 키 $key가 유효하지 않습니다.');
+    }
+    if (match.group(1) == 'UserPrmCnt') {
+      final count = fields.length == 2
+          ? _parseUnsigned(fields[1].trim())
+          : null;
+      if (count == null || counts.containsKey(axis)) {
+        throw FormatException('축 $axis의 파라미터 수가 중복되거나 유효하지 않습니다.');
       }
-      parameters.add(parameter);
-    } else if (key.startsWith('UserPrm-') || key.startsWith('UserPrmCnt-')) {
-      throw const FormatException('다축 USRS는 아직 지원하지 않습니다.');
+      counts[axis] = count;
+    } else {
+      final id = fields.length >= 3 ? fields[1].trim() : '';
+      if (!_hexId.hasMatch(id)) {
+        throw FormatException('축 $axis의 UserPrm 번호가 지원하는 16진 형식이 아닙니다.');
+      }
+      final number = 'Pn${id.toUpperCase().padLeft(3, '0')}';
+      final records = axisData.putIfAbsent(axis, () => {});
+      if (records.containsKey(number)) {
+        throw FormatException('축 $axis에서 $number 번호가 중복됩니다.');
+      }
+      records[number] = fields;
     }
   }
 
-  if (metadata['File-Spec'] != '2' ||
-      metadata['FileType'] != 'User Parameters Data File') {
-    throw const FormatException('File-Spec 2 SigmaWin+ USRS 백업만 지원합니다.');
+  final spec = metadata['File-Spec'];
+  final type = metadata['FileType'];
+  final legacy = usr && (spec == null || spec == '1');
+  if (!(spec == '2' && type == _fileType) &&
+      !(legacy && (type == null || type == _fileType))) {
+    throw const FormatException('지원하는 SigmaWin+ 파라미터 백업 헤더가 아닙니다.');
   }
-  if (metadata['AXIS-NUM'] != '1') {
-    throw const FormatException('USRS는 단일 축 백업만 지원합니다.');
+  final axisText = metadata['AXIS-NUM'];
+  final axisCount = axisText == null && usr
+      ? 1
+      : _parseUnsigned(axisText ?? '');
+  if (axisCount == null ||
+      axisCount == 0 ||
+      axisCount > _axisCapacity ||
+      counts.length != axisCount ||
+      counts.keys.any((axis) => axis > axisCount) ||
+      axisData.keys.any((axis) => axis > axisCount)) {
+    throw const FormatException('백업에 선언된 축 수와 축 레코드가 일치하지 않습니다.');
   }
   final model = metadata['SERVO-TYPE'];
   if (model == null || !_model.hasMatch(model)) {
-    throw const FormatException('USRS의 SERVOPACK 모델명이 유효하지 않습니다.');
+    throw const FormatException('백업의 SERVOPACK 모델명이 없거나 유효하지 않습니다.');
   }
-  if (parameters.isEmpty ||
-      int.tryParse(metadata['UserPrmCnt'] ?? '') != parameters.length) {
-    throw const FormatException('USRS에 선언된 파라미터 수와 실제 레코드 수가 다릅니다.');
+  final valuesByParameter = <String, Map<int, SigmaValue>>{};
+  for (var axis = 1; axis <= axisCount; axis++) {
+    final records = axisData[axis] ?? const <String, List<String>>{};
+    if (counts[axis] != records.length) {
+      throw FormatException('축 $axis에 선언된 파라미터 수와 실제 레코드 수가 다릅니다.');
+    }
+    for (final entry in records.entries) {
+      valuesByParameter.putIfAbsent(entry.key, () => {})[axis] = _readValue(
+        '축 $axis ${entry.key}',
+        entry.value,
+        allowOptionalMetadata: legacy,
+      );
+    }
+  }
+  if (valuesByParameter.isEmpty) {
+    throw const FormatException('백업에 파라미터가 없습니다.');
   }
   return SigmaCatalog(
-    axes: [SigmaAxis(model: model, name: 'Axis A')],
-    parameters: parameters,
+    axes: [
+      for (var axis = 1; axis <= axisCount; axis++)
+        SigmaAxis(
+          model: model,
+          name: axis <= 26
+              ? 'Axis ${String.fromCharCode(64 + axis)}'
+              : 'Axis $axis',
+        ),
+    ],
+    parameters: [
+      for (final entry in valuesByParameter.entries)
+        SigmaParameter(
+          number: entry.key,
+          name: '—',
+          unit: '',
+          marker: '',
+          group: 'Pn${entry.key[2]}xx',
+          values: [
+            for (var axis = 1; axis <= axisCount; axis++)
+              entry.value[axis] ?? SigmaValue.missing(),
+          ],
+        ),
+    ],
   );
 }
 
-SigmaParameter _readParameter(List<String> fields) {
-  if (fields.length != 5 || !_hexId.hasMatch(fields[1])) {
-    throw const FormatException('USRS의 UserPrm 레코드 형식이 다릅니다.');
+int? _parseUnsigned(String value) =>
+    _unsigned.hasMatch(value) ? int.tryParse(value) : null;
+
+SigmaValue _readValue(
+  String label,
+  List<String> fields, {
+  required bool allowOptionalMetadata,
+}) {
+  if (fields.length > 5 || (fields.length != 5 && !allowOptionalMetadata)) {
+    throw FormatException('$label 레코드의 필드 수가 유효하지 않습니다.');
   }
-  final id = fields[1].toUpperCase();
   final raw = fields[2];
-  final number = _decimal.hasMatch(raw) ? int.tryParse(raw) : null;
-  final size = int.tryParse(fields[3]);
-  final flag = int.tryParse(fields[4]);
-  if (number == null || !{1, 2, 4}.contains(size) || !{0, 1}.contains(flag)) {
-    throw FormatException('USRS Pn$id의 값, 크기 또는 BTO 플래그가 유효하지 않습니다.');
+  final token = raw.trim();
+  final number = _decimal.hasMatch(token) ? int.tryParse(token) : null;
+  final size = fields.length > 3 ? _parseUnsigned(fields[3].trim()) : null;
+  final flag = fields.length > 4 ? _parseUnsigned(fields[4].trim()) : null;
+  if (number == null ||
+      (fields.length > 3 && !{1, 2, 4}.contains(size)) ||
+      (fields.length > 4 && !{0, 1}.contains(flag))) {
+    throw FormatException('$label의 값, 크기 또는 BTO 플래그가 유효하지 않습니다.');
   }
-  final bits = size! * 8;
+  final bits = (size ?? 4) * 8;
   if (number < -(1 << (bits - 1)) || number >= (1 << bits)) {
-    throw FormatException('USRS Pn$id 원본값이 선언한 크기를 벗어납니다.');
+    throw FormatException('$label의 원본값이 저장 범위를 벗어납니다.');
   }
-  return SigmaParameter(
-    number: 'Pn$id',
-    name: '—',
-    unit: '',
-    marker: '',
-    group: 'Pn${id[0]}xx',
-    values: [
-      SigmaValue.fromCell(raw, register: (sizeBytes: size, btoFlag: flag!)),
-    ],
-  );
+  return SigmaValue.fromCell(raw, register: (sizeBytes: size, btoFlag: flag));
 }

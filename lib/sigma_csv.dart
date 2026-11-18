@@ -57,14 +57,22 @@ class SigmaParameter {
   late final String searchText = [number, name, unit].join(' ').toLowerCase();
 }
 
-typedef BackupRegister = ({int sizeBytes, int btoFlag});
+typedef BackupRegister = ({int? sizeBytes, int? btoFlag});
 
 class SigmaValue {
   SigmaValue.fromCell(this.csvText, {this.register})
-    : _separator = csvText.indexOf('：');
+    : _separator = csvText.indexOf('：'),
+      isMissing = false;
+
+  SigmaValue.missing()
+    : csvText = '',
+      register = null,
+      _separator = -1,
+      isMissing = true;
 
   final String csvText;
   final BackupRegister? register;
+  final bool isMissing;
   final int _separator;
 
   late final String searchText = csvText.toLowerCase();

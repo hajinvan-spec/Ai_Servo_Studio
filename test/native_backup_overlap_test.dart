@@ -73,6 +73,78 @@ void main() {
     }
   });
 
+  test(
+    'keeps per-axis rows and metadata across comparison and project save',
+    () {
+      final input =
+          '${_backup.replaceFirst('AXIS-NUM,1', 'AXIS-NUM,2')}'
+          'UserPrmCnt-2,3\r\nUserPrm-2,B26,4279238398,4,0\r\n'
+          'UserPrm-2,100,401,2,1\r\nUserPrm-2,420,0,2,0\r\n';
+      final catalog = parseSigmaUsrs(ascii.encode(input));
+      expect(catalog.axes.map((axis) => axis.name), ['Axis A', 'Axis B']);
+      final restored = ParameterProject.decode(
+        ParameterProject(
+          name: 'two axes',
+          baseline: ParameterSnapshot('axes.usrs', catalog),
+          baselineAxis: 1,
+        ).encode(),
+      );
+      expect(restored.baselineAxis, 1);
+      final data = restored.baseline.catalog;
+      final changes = {
+        for (final change in compareParameterAxes(data, 0, data, 1))
+          change.parameter.number: change,
+      };
+      expect(changes.keys, unorderedEquals(['Pn100', 'PnA12', 'Pn420']));
+      expect(changes['Pn100']!.after!.raw, '401');
+      expect(changes['Pn100']!.after!.register, (sizeBytes: 2, btoFlag: 1));
+      expect(changes['PnA12']!.kind, ParameterDifferenceKind.removed);
+      expect(changes['PnA12']!.after, isNull);
+      expect(changes['Pn420']!.kind, ParameterDifferenceKind.added);
+      expect(changes['Pn420']!.after!.raw, '0');
+      expect(data.parameters.last.values.first.isMissing, isTrue);
+      for (final source in [
+        input.replaceFirst('UserPrmCnt-2,3', 'UserPrmCnt-2,2'),
+        input.replaceFirst('UserPrm-2,100', 'UserPrm-2,B26'),
+        input.replaceFirst('UserPrm-2,100', 'UserPrm-3,100'),
+        input.replaceFirst('UserPrm,100', 'UserPrm-1,100'),
+      ]) {
+        expect(
+          () => parseSigmaUsrs(ascii.encode(source)),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
+  test('reads legacy USR records without inventing optional fields', () {
+    const source =
+        'File-Spec,1\r\nSERVO-TYPE,SGD7S-120A20A\r\n'
+        'UserPrmCnt,2\r\nUserPrm,0A,+0003\r\nUserPrm,880,-17,2\r\n';
+    final catalog = parseParameterFile((
+      name: 'axis.USR',
+      bytes: ascii.encode(source),
+    ));
+    final restored = ParameterProject.decode(
+      ParameterProject(
+        name: 'legacy axis',
+        baseline: ParameterSnapshot('axis.usr', catalog),
+      ).encode(),
+    ).baseline.catalog;
+    expect(restored.axes.single.name, 'Axis A');
+    expect(restored.parameters.first.number, 'Pn00A');
+    expect(restored.parameters.first.values.single.raw, '+0003');
+    expect(restored.parameters.first.values.single.register, (
+      sizeBytes: null,
+      btoFlag: null,
+    ));
+    expect(restored.parameters.last.values.single.register, (
+      sizeBytes: 2,
+      btoFlag: null,
+    ));
+    expect(() => parseSigmaUsrs(ascii.encode(source)), throwsFormatException);
+  });
+
   test('matches only unambiguous channels and uses recorded times on a common scale', () {
     final captures = <TraceCapture>[
       (

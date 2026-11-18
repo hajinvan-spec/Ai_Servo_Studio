@@ -340,7 +340,7 @@ class ProjectWorkspaceState extends State<ProjectWorkspace> {
               children: [
                 OutlinedButton(
                   onPressed: _busy ? null : () => _loadSnapshot(baseline),
-                  child: const Text('CSV / USRS 선택'),
+                  child: const Text('CSV / USR / USRS 선택'),
                 ),
                 TextButton(
                   onPressed: _busy || activeSnapshot == null
@@ -393,7 +393,11 @@ class ProjectWorkspaceState extends State<ProjectWorkspace> {
       final register = value.register;
       final contents = register == null
           ? raw
-          : '$raw · ${register.sizeBytes} B · BTO ${register.btoFlag}';
+          : [
+              raw,
+              if (register.sizeBytes case final size?) '$size B',
+              if (register.btoFlag case final flag?) 'BTO $flag',
+            ].join(' · ');
       if (difference.kind != ParameterDifferenceKind.metadata) return contents;
       return '${row.name} · ${row.unit.isEmpty ? '단위 미지정' : row.unit}'
           '${row.marker.isEmpty ? '' : ' · ${row.marker}'} · $contents';

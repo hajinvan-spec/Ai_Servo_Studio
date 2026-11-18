@@ -8,13 +8,13 @@ const csvFiles = XTypeGroup(
 );
 
 const _parameterFiles = XTypeGroup(
-  label: 'Parameter CSV / USRS',
-  extensions: ['csv', 'usrs'],
+  label: 'Parameter CSV / USR / USRS',
+  extensions: ['csv', 'usr', 'usrs'],
   uniformTypeIdentifiers: ['public.comma-separated-values-text'],
 );
 
 const _iosParameterFiles = XTypeGroup(
-  label: 'Parameter CSV / USRS',
+  label: 'Parameter CSV / USR / USRS',
   uniformTypeIdentifiers: ['public.data'],
 );
 

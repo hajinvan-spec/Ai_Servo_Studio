@@ -60,7 +60,7 @@ Future<void> _openTool(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets(
-    'opens a native USRS backup from Home and shows its stored register',
+    'opens a multi-axis USRS from Home and distinguishes missing cells',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1160, 720);
@@ -71,7 +71,8 @@ void main() {
       final file = File('${dir.path}/test.usrs')
         ..writeAsStringSync(
           'File-Spec,2\nFileType,User Parameters Data File\nSERVO-TYPE,SGD7S-120A20A\n'
-          'AXIS-NUM,1\nUserPrmCnt,1\nUserPrm,880,17,2,1\n',
+          'AXIS-NUM,2\nUserPrmCnt,2\nUserPrm,880,17,2,1\n'
+          'UserPrm,100,0,2,0\nUserPrmCnt-2,1\nUserPrm-2,880,24,4,0\n',
         );
       const channel = MethodChannel('plugins.flutter.io/file_selector');
       final messenger =
@@ -91,6 +92,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Storage Size  2 bytes'), findsOneWidget);
       expect(find.textContaining('BTO Flag  1'), findsOneWidget);
+      await tester.tap(find.widgetWithText(WinButton, 'Close'));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('24'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Axis B'), findsWidgets);
+      expect(find.textContaining('Storage Size  4 bytes'), findsOneWidget);
+      await tester.tap(find.widgetWithText(WinButton, 'Close'));
+      await tester.pumpAndSettle();
+      final absent = find.byTooltip('Parameter absent from this axis');
+      expect(absent, findsOneWidget);
+      await tester.longPress(absent);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Parameter absent from this axis'),
+        findsWidgets,
+      );
+      expect(find.textContaining('Raw value'), findsNothing);
     },
   );
 

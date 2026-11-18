@@ -3,7 +3,7 @@
 SigmaWin+ Ver.7의 오프라인 작업 순서를 따르는 Flutter 서보 엔지니어링 앱입니다.
 
 1. **Start → Start SigmaWin+ offline.**에서 CSV가 제공하는 SERVOPACK 모델·축을 선택하고 **Add**를 누릅니다.
-2. SERVOPACK **Menu → Edit Parameters**에서 Category, Hierarchy, Descriptions를 사용합니다. 검증된 SGDXS-R70A40A 값 셀은 더블클릭 후 Enter로 편집합니다. **Import**로 CSV 또는 단일 축 File-Spec 2 USRS 백업을 엽니다. USRS는 원본 레지스터값을 읽기 전용으로 표시하며 **Export**는 CSV를 저장합니다.
+2. SERVOPACK **Menu → Edit Parameters**에서 Category, Hierarchy, Descriptions를 사용합니다. 검증된 SGDXS-R70A40A 값 셀은 더블클릭 후 Enter로 편집합니다. **Import**로 CSV, File-Spec 2 USRS 또는 지원되는 구형 USR 백업을 엽니다. USR과 USRS는 축별 원본 레지스터값을 읽기 전용으로 표시하며 **Export**는 CSV를 저장합니다.
 3. **Compare and Apply**는 기준과 작업본을 로컬 Project 비교 화면에 올립니다. **Save to Project**는 자체 JSON 프로젝트로 저장하고, **Open in Edit Parameters**는 프로젝트 안의 스냅샷을 편집 표에 엽니다.
 4. **Menu → Trace → Open**에서 SigmaWin+ 그래프 CSV 또는 단일 축 File-Spec 17 STD를 엽니다. History에서 기록을 전환하고, 채널별 눈금, Cursor, Zoom In, FFT를 사용합니다. 체크박스로 기록을 선택하면 **Overlap**에서 처음 선택한 기록을 기준으로 같은 채널·단위의 파형을 최대 10개 겹쳐봅니다.
 
