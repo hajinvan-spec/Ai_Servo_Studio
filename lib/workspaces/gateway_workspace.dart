@@ -5,15 +5,26 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../online/gateway_client.dart';
+import '../online/sigma_usb_data.dart';
+import '../engineering/parameter_project.dart';
+import '../engineering/trace_analysis.dart';
+import '../engineering/trace_overlap.dart';
 import 'sigmawin_shell.dart';
 
 const _localGatewayAddress = 'http://127.0.0.1:8765';
 const _usbChannel = MethodChannel('ai_servo_studio/usb');
 
 class GatewayWorkspace extends StatefulWidget {
-  const GatewayWorkspace({super.key, required this.onConnectionChanged});
+  const GatewayWorkspace({
+    super.key,
+    required this.onConnectionChanged,
+    required this.onParameters,
+    required this.onTrace,
+  });
 
   final ValueChanged<String?> onConnectionChanged;
+  final ValueChanged<ParameterSnapshot> onParameters;
+  final ValueChanged<TraceCapture> onTrace;
 
   @override
   State<GatewayWorkspace> createState() => GatewayWorkspaceState();
@@ -29,6 +40,13 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
   String? _error;
   String? _usbStatus;
   int? _usbStation;
+  bool get isUsbOnline => _usbStation != null && _online;
+  bool get canReadUsbParameters =>
+      isUsbOnline && _snapshot?.controller == sigmaUsbParameterModel;
+  bool _readingParameters = false;
+  Stopwatch? _traceClock;
+  String? _traceModel;
+  final _traceSamples = <(double, double, double)>[];
   bool get _hasSession => _usbStation != null || _client != null;
   bool _checkingUsb = false;
   bool _reading = false;
@@ -47,6 +65,7 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
 
   void disconnect() {
     _timer?.cancel();
+    _traceClock?.stop();
     _generation++;
     final wasOnline = _online;
     setState(() {
@@ -115,13 +134,14 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
       if (response
           case {
             'model': final String model,
-            'words': [int speed, int alarm, int status],
+            'words': [int speed, int alarm, int status, int reference],
           }
           when model.isNotEmpty &&
               [
                 speed,
                 alarm,
                 status,
+                reference,
               ].every((word) => word >= 0 && word <= 0xFFFF)) {
         return GatewaySnapshot(model, DateTime.now(), [
           GatewaySignal('speed', '피드백 속도 (원본)', '', speed.toSigned(16), [
@@ -129,6 +149,9 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
           ]),
           GatewaySignal('alarm', '알람 코드', '', alarm, [alarm]),
           GatewaySignal('status', '드라이브 상태 (원본)', '', status, [status]),
+          GatewaySignal('reference', '지령 속도 (원본)', '', reference.toSigned(16), [
+            reference,
+          ]),
         ]);
       }
       throw const GatewayException('서보의 응답 형식을 확인할 수 없습니다.');
@@ -143,6 +166,73 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
     } on MissingPluginException {
       throw const GatewayException('이 앱 빌드에는 USB 온라인 기능이 없습니다.');
     }
+  }
+
+  Future<void> readUsbParameters() async {
+    final station = _usbStation;
+    if (station == null ||
+        !canReadUsbParameters ||
+        _readingParameters ||
+        _traceClock?.isRunning == true) {
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _readingParameters = true;
+      _error = null;
+    });
+    try {
+      final response = await _usbChannel.invokeMethod<Object>(
+        'readSigmaUsbParameters',
+        station,
+      );
+      if (!mounted || generation != _generation) return;
+      widget.onParameters(parseSigmaUsbParameters(response, station));
+    } on FormatException catch (error) {
+      if (mounted && generation == _generation) {
+        setState(() => _error = error.message);
+      }
+    } on PlatformException catch (error) {
+      if (mounted && generation == _generation) {
+        setState(() => _error = 'USB 파라미터 조회에 실패했습니다 (${error.code}).');
+      }
+    } on MissingPluginException {
+      if (mounted && generation == _generation) {
+        setState(() => _error = '이 앱 빌드에서 USB 파라미터 조회를 사용할 수 없습니다.');
+      }
+    } finally {
+      if (mounted) setState(() => _readingParameters = false);
+    }
+  }
+
+  void startUsbTrace() {
+    if (!isUsbOnline || _readingParameters || _traceClock?.isRunning == true) {
+      return;
+    }
+    setState(() {
+      _traceSamples.clear();
+      _traceModel = _snapshot!.controller;
+      _traceClock = Stopwatch()..start();
+    });
+    _timer?.cancel();
+    _poll(_generation);
+  }
+
+  void _openTrace() {
+    setState(() => _traceClock?.stop());
+    if (_traceSamples.length < 8) return;
+    final origin = _traceSamples.first.$1;
+    final seconds = [for (final sample in _traceSamples) sample.$1 - origin];
+    final recording = TraceRecording(
+      seconds,
+      {
+        usbFeedbackSpeed: [for (final sample in _traceSamples) sample.$2],
+        usbReferenceSpeed: [for (final sample in _traceSamples) sample.$3],
+      },
+      (seconds.length - 1) / seconds.last,
+      isHostSampled: true,
+    );
+    widget.onTrace((name: 'USB Trace · $_traceModel', recording: recording));
   }
 
   Future<void> _poll(int generation) async {
@@ -164,12 +254,27 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
         _snapshot = sample;
         _online = true;
         _reading = false;
+        if (_traceClock case final clock? when clock.isRunning) {
+          if (sample.controller == _traceModel) {
+            _traceSamples.add((
+              clock.elapsedMicroseconds / 1e6,
+              sample.signals.first.value.toDouble(),
+              sample.signals.last.value.toDouble(),
+            ));
+          }
+          if (_traceSamples.length >= 300 || sample.controller != _traceModel) {
+            clock.stop();
+          }
+        }
       });
       if (!wasOnline && station == null) _token.clear();
       if (!wasOnline || previousModel != sample.controller) {
         widget.onConnectionChanged(sample.controller);
       }
-      _timer = Timer(const Duration(seconds: 1), () => _poll(generation));
+      final interval = _traceClock?.isRunning == true
+          ? const Duration(milliseconds: 100)
+          : const Duration(seconds: 1);
+      _timer = Timer(interval, () => _poll(generation));
     } on GatewayException catch (error) {
       if (!mounted || generation != _generation) return;
       final wasOnline = _online;
@@ -177,6 +282,7 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
         _error = error.message;
         _online = false;
         _reading = false;
+        _traceClock?.stop();
         if (_snapshot == null) _client = null;
       });
       if (wasOnline) widget.onConnectionChanged(null);
@@ -242,6 +348,37 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
               ],
             ),
             if (_usbStatus case final status?) Text(status),
+            if (usbActive || _traceSamples.length >= 8)
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (usbActive)
+                    WinButton(
+                      _readingParameters ? '파라미터 읽는 중…' : 'USB 파라미터 읽기',
+                      onPressed:
+                          _online &&
+                              sample?.controller == sigmaUsbParameterModel &&
+                              !_readingParameters &&
+                              _traceClock?.isRunning != true
+                          ? readUsbParameters
+                          : null,
+                    ),
+                  if (usbActive && _traceClock?.isRunning != true)
+                    WinButton(
+                      'USB 트레이스 기록',
+                      onPressed: _online && !_readingParameters
+                          ? startUsbTrace
+                          : null,
+                    ),
+                  if (_traceClock != null)
+                    WinButton(
+                      _traceClock!.isRunning ? '기록 종료 및 열기' : '기록 열기',
+                      onPressed: _traceSamples.length >= 8 ? _openTrace : null,
+                    ),
+                  if (_traceClock != null) Text('${_traceSamples.length}개 샘플'),
+                ],
+              ),
             if (!usbActive) const Divider(height: 24),
           ],
           if (!usbActive) ...[

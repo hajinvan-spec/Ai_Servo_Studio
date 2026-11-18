@@ -232,7 +232,7 @@ void main() {
         if (!connected) throw PlatformException(code: 'not_found');
         return {
           'model': 'SGD7S-R90A20A',
-          'words': [0, 0, 6],
+          'words': [0, 0, 6, 0],
         };
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));

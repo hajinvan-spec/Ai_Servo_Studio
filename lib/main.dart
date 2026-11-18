@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engineering/parameter_file.dart';
 import 'engineering/parameter_project.dart';
+import 'engineering/trace_overlap.dart';
 import 'sigma_csv.dart';
 import 'studio_files.dart';
 import 'workspaces/analysis_workspaces.dart';
@@ -59,6 +60,9 @@ class _StudioShell extends StatefulWidget {
 class _StudioShellState extends State<_StudioShell> {
   final _project = GlobalKey<ProjectWorkspaceState>();
   final _gateway = GlobalKey<GatewayWorkspaceState>();
+  final _trace = GlobalKey<TraceWorkspaceState>();
+  TraceCapture? _tuningTrace;
+  ParameterSnapshot? _usbParameters;
   String? _onlineController;
   final _documents = <_Document>{};
   _Document? _document;
@@ -325,6 +329,8 @@ class _StudioShellState extends State<_StudioShell> {
                             onAxis: (axis) => setState(() => _axis = axis),
                             openParameters: () => _open(_Document.parameters),
                             openTrace: () => _open(_Document.trace),
+                            openTuningAnalysis: () =>
+                                _open(_Document.simulation),
                             connectOnline: _connectOnline,
                             disconnectOnline: _disconnectOnline,
                             controllerOnline: _onlineController != null,
@@ -340,11 +346,33 @@ class _StudioShellState extends State<_StudioShell> {
                             onImport: _loading ? null : _openParameterFile,
                             onProjectOpen: _openProjectFile,
                             onStage: _stage,
+                            onReadUsb:
+                                _gateway.currentState?.canReadUsbParameters ==
+                                    true
+                                ? () =>
+                                      _gateway.currentState?.readUsbParameters()
+                                : null,
                           ),
                         ),
                         ExcludeFocus(
                           excluding: _document != _Document.trace,
-                          child: const TraceWorkspace(),
+                          child: TraceWorkspace(
+                            key: _trace,
+                            usbModel: _gateway.currentState?.isUsbOnline == true
+                                ? _onlineController
+                                : null,
+                            onStartUsbTrace:
+                                _gateway.currentState?.isUsbOnline == true
+                                ? () {
+                                    _connectOnline();
+                                    _gateway.currentState?.startUsbTrace();
+                                  }
+                                : null,
+                            onTuning: (capture) {
+                              _tuningTrace = capture;
+                              _open(_Document.simulation);
+                            },
+                          ),
                         ),
                         ExcludeFocus(
                           excluding: _document != _Document.project,
@@ -359,9 +387,12 @@ class _StudioShellState extends State<_StudioShell> {
                         ),
                         ExcludeFocus(
                           excluding: _document != _Document.simulation,
-                          child: const Material(
+                          child: Material(
                             color: Colors.white,
-                            child: SimulationWorkspace(),
+                            child: SimulationWorkspace(
+                              measuredTrace: _tuningTrace,
+                              usbParameters: _usbParameters,
+                            ),
                           ),
                         ),
                         ExcludeFocus(
@@ -370,6 +401,17 @@ class _StudioShellState extends State<_StudioShell> {
                             key: _gateway,
                             onConnectionChanged: (device) =>
                                 setState(() => _onlineController = device),
+                            onParameters: (snapshot) {
+                              _usbParameters = snapshot;
+                              _openSnapshot(snapshot, 0);
+                            },
+                            onTrace: (capture) {
+                              _open(_Document.trace);
+                              WidgetsBinding.instance.addPostFrameCallback(
+                                (_) =>
+                                    _trace.currentState?.openCapture(capture),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -473,16 +515,19 @@ class _StudioShellState extends State<_StudioShell> {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      const ColoredBox(
+                      ColoredBox(
                         color: Color(0xFFEDEDED),
                         child: Padding(
-                          padding: EdgeInsets.symmetric(
+                          padding: const EdgeInsets.symmetric(
                             horizontal: 6,
                             vertical: 2,
                           ),
                           child: Text(
-                            'OFFLINE',
-                            style: TextStyle(fontSize: 10),
+                            identical(_snapshot, _usbParameters) &&
+                                    _usbParameters != null
+                                ? 'USB SNAPSHOT'
+                                : 'OFFLINE',
+                            style: const TextStyle(fontSize: 10),
                           ),
                         ),
                       ),

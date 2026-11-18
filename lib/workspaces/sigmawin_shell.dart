@@ -286,6 +286,7 @@ class SigmaFunctionMenu extends StatelessWidget {
     required this.onAxis,
     required this.openParameters,
     required this.openTrace,
+    required this.openTuningAnalysis,
     required this.connectOnline,
     required this.disconnectOnline,
     required this.controllerOnline,
@@ -295,6 +296,7 @@ class SigmaFunctionMenu extends StatelessWidget {
   final ValueChanged<int> onAxis;
   final VoidCallback openParameters;
   final VoidCallback openTrace;
+  final VoidCallback openTuningAnalysis;
   final VoidCallback connectOnline;
   final VoidCallback disconnectOnline;
   final bool controllerOnline;
@@ -316,7 +318,7 @@ class SigmaFunctionMenu extends StatelessWidget {
       (
         'Troubleshooting',
         [
-          ('Display Alarm', null),
+          ('Display Alarm', controllerOnline ? connectOnline : null),
           ('Alarm Trace', null),
           ('Reset Motor Type Alarm', null),
         ],
@@ -324,7 +326,7 @@ class SigmaFunctionMenu extends StatelessWidget {
       (
         'Tuning',
         [
-          ('Tuning', null),
+          ('Tuning Analysis', openTuningAnalysis),
           ('Multi-Axis Simultaneous Tuning', null),
           ('System Tuning', null),
           ('Tuning-less Level Setting', null),

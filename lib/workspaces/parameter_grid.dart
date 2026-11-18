@@ -27,6 +27,7 @@ class ParameterGrid extends StatefulWidget {
     required this.onImport,
     required this.onProjectOpen,
     required this.onStage,
+    this.onReadUsb,
   });
   final ParameterSnapshot? snapshot;
   final int axis;
@@ -34,6 +35,7 @@ class ParameterGrid extends StatefulWidget {
   final VoidCallback? onImport;
   final VoidCallback onProjectOpen;
   final StageParameters onStage;
+  final VoidCallback? onReadUsb;
 
   @override
   State<ParameterGrid> createState() => _ParameterGridState();
@@ -213,6 +215,8 @@ class _ParameterGridState extends State<ParameterGrid> {
                 'Parameter absent from this axis'
               else ...[
                 'Raw value  ${value.raw}',
+                if (value.register != null && value.hasDescription)
+                  'Display value  ${value.display}',
                 if (value.register case final register?) ...[
                   if (register.sizeBytes case final size?)
                     'Storage Size  $size bytes',
@@ -306,6 +310,8 @@ class _ParameterGridState extends State<ParameterGrid> {
         [
           ('Edited\nParameters', Icons.download, null),
           ('All\nParameters', Icons.download_for_offline, null),
+          if (widget.onReadUsb case final read?)
+            ('USB\nParameters', Icons.usb, read),
         ],
       ),
       (
@@ -863,7 +869,7 @@ class _ParameterGridState extends State<ParameterGrid> {
       ],
       if (value.isMissing) 'Parameter absent from this axis',
       if (value.register case final register?) ...[
-        'SigmaWin+ backup',
+        'Register metadata',
         if (register.sizeBytes case final size?) '$size bytes',
         if (register.btoFlag case final flag?) 'BTO Flag $flag',
       ],

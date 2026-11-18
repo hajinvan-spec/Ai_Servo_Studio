@@ -5,11 +5,17 @@ import 'dart:typed_data';
 import 'package:csv/csv.dart';
 
 class TraceRecording {
-  const TraceRecording(this.seconds, this.channels, this.sampleRateHz);
+  const TraceRecording(
+    this.seconds,
+    this.channels,
+    this.sampleRateHz, {
+    this.isHostSampled = false,
+  });
 
   final List<double> seconds;
   final Map<String, List<double>> channels;
   final double sampleRateHz;
+  final bool isHostSampled;
 }
 
 enum TraceTimeUnit {
@@ -37,7 +43,9 @@ class TraceCsvTable {
 
   TraceCsvMapping? get portableMapping {
     final header = rows.indexWhere((row) => !_isBlank(row));
-    if (header < 0 || rows[header].first != 'time_s') return null;
+    if (header < 0 || !{'time_s', 'usb_time_s'}.contains(rows[header].first)) {
+      return null;
+    }
     return (
       header: header,
       firstSample: header + 1,
@@ -68,11 +76,13 @@ TraceCsvTable readTraceCsv(Uint8List bytes) {
 bool _isBlank(List<dynamic> row) =>
     row.every((value) => (value as String).trim().isEmpty);
 
-/// Portable interchange format with a leading time_s column.
+/// Portable trace CSV with time in seconds in the first column.
 TraceRecording parseTraceCsv(Uint8List bytes) {
   final table = readTraceCsv(bytes);
   final mapping = table.portableMapping;
-  if (mapping == null) throw const FormatException('첫 열에 time_s 헤더가 필요합니다.');
+  if (mapping == null) {
+    throw const FormatException('첫 열에 time_s 또는 usb_time_s 헤더가 필요합니다.');
+  }
   return mapTraceCsv((table: table, mapping: mapping));
 }
 
@@ -95,6 +105,7 @@ TraceRecording mapTraceCsv(
     throw const FormatException('시간 열과 채널 열을 각각 지정하세요.');
   }
 
+  final isHostSampled = header[mapping.timeColumn] == 'usb_time_s';
   final names = [for (final column in mapping.channels) header[column].trim()];
   if (names.any((name) => name.isEmpty) ||
       names.toSet().length != names.length) {
@@ -131,7 +142,11 @@ TraceRecording mapTraceCsv(
     throw const FormatException('시간은 앞에서 뒤로 증가해야 합니다.');
   }
   for (var i = 1; i < times.length; i++) {
-    if ((times[i] - times[i - 1] - interval).abs() > interval * 0.01) {
+    final step = times[i] - times[i - 1];
+    if (step <= 0) {
+      throw const FormatException('시간은 앞에서 뒤로 증가해야 합니다.');
+    }
+    if (!isHostSampled && (step - interval).abs() > interval * 0.01) {
       throw const FormatException('FFT에는 균일한 샘플 간격이 필요합니다 (허용 편차 1%).');
     }
   }
@@ -142,6 +157,7 @@ TraceRecording mapTraceCsv(
         names[i]: List<double>.unmodifiable(channels[i]),
     }),
     sampleRate,
+    isHostSampled: isHostSampled,
   );
 }
 

@@ -14,6 +14,28 @@ SigmaCatalog _catalog(String model, String rows) => parseSigmaCsv(
 
 void main() {
   test(
+    'USB trace CSV keeps irregular host times and rejects unordered times',
+    () {
+      const rows =
+          '0,0\n0.1,1\n0.202,2\n0.28,3\n0.4,4\n0.51,5\n0.61,6\n0.71,7\n';
+      final trace = parseTraceCsv(utf8.encode('usb_time_s,speed\n$rows'));
+      expect(trace.isHostSampled, isTrue);
+      expect(trace.seconds[2], 0.202);
+      expect(trace.channels['speed']!.last, 7);
+      expect(
+        () => parseTraceCsv(utf8.encode('time_s,speed\n$rows')),
+        throwsFormatException,
+      );
+      expect(
+        () => parseTraceCsv(
+          utf8.encode('usb_time_s,speed\n${rows.replaceFirst('0.28', '0.19')}'),
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
     'project and regenerated CSV preserve all values from the real export',
     () async {
       final original = parseSigmaCsv(await File(sigmaAssetPath).readAsBytes());

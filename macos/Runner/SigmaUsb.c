@@ -78,9 +78,9 @@ static SigmaUsbResult readWords(
   return SigmaUsbSuccess;
 }
 
-static SigmaUsbResult readSnapshot(
+static SigmaUsbResult readDevice(
     IOUSBInterfaceInterface245 **interface, uint8_t station,
-    char model[17], uint16_t words[3]) {
+    char model[17], uint16_t *words, SigmaUsbParameter *parameters) {
   UInt8 count = 0, output = 0, input = 0;
   if ((*interface)->GetNumEndpoints(interface, &count) != kIOReturnSuccess) {
     return SigmaUsbUnavailable;
@@ -110,17 +110,41 @@ static SigmaUsbResult readSnapshot(
   model[length] = '\0';
   if (strncmp(model, "SGD7", 4) != 0) return SigmaUsbInvalidResponse;
 
-  const uint16_t registers[] = {0xE000, 0xE50A, 0xE51B};
-  for (size_t index = 0; index < sizeof(registers) / sizeof(registers[0]); ++index) {
-    uint8_t word[2];
-    result = readWords(interface, output, input, station, registers[index], 1, word);
+  if (parameters) {
+    if (strcmp(model, "SGD7S-R90A20A") != 0) return SigmaUsbInvalidResponse;
+    static const struct { uint16_t number; uint8_t size; } definitions[SIGMA_USB_PARAMETER_COUNT] = {
+      {0x000, 2}, {0x100, 2}, {0x101, 2}, {0x102, 2}, {0x103, 2}, {0x104, 2},
+      {0x105, 2}, {0x106, 2}, {0x109, 2}, {0x10A, 2}, {0x10B, 2}, {0x212, 4}
+    };
+    for (size_t index = 0; index < SIGMA_USB_PARAMETER_COUNT; ++index) {
+      uint8_t data[4];
+      const uint8_t size = definitions[index].size;
+      const uint16_t number = definitions[index].number;
+      result = readWords(interface, output, input, station, number, size / 2, data);
+      if (result != SigmaUsbSuccess) return result;
+      uint32_t raw = (uint32_t)(data[0] << 8 | data[1]);
+      if (size == 4) raw |= ((uint32_t)(data[2] << 8 | data[3])) << 16;
+      parameters[index] = (SigmaUsbParameter){.number = number, .raw = raw, .size = size};
+    }
+  } else {
+    uint8_t speeds[4];
+    result = readWords(interface, output, input, station, 0xE000, 2, speeds);
     if (result != SigmaUsbSuccess) return result;
-    words[index] = (uint16_t)(word[0] << 8 | word[1]);
+    words[0] = (uint16_t)(speeds[0] << 8 | speeds[1]);
+    words[3] = (uint16_t)(speeds[2] << 8 | speeds[3]);
+
+    const uint16_t registers[] = {0xE50A, 0xE51B};
+    for (size_t index = 0; index < sizeof(registers) / sizeof(registers[0]); ++index) {
+      uint8_t word[2];
+      result = readWords(interface, output, input, station, registers[index], 1, word);
+      if (result != SigmaUsbSuccess) return result;
+      words[index + 1] = (uint16_t)(word[0] << 8 | word[1]);
+    }
   }
   return SigmaUsbSuccess;
 }
 
-SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t words[3]) {
+static SigmaUsbResult readUsb(uint8_t station, char model[17], uint16_t *words, SigmaUsbParameter *parameters) {
   if (station == 0 || station >= 0xF0) return SigmaUsbInvalidResponse;
   io_iterator_t devices = 0;
   if (IOServiceGetMatchingServices(
@@ -165,9 +189,18 @@ SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t wo
   SigmaUsbResult status = SigmaUsbUnavailable;
   // Use the ordinary open, without seizing an interface from another process.
   if ((*interface)->USBInterfaceOpen(interface) == kIOReturnSuccess) {
-    status = readSnapshot(interface, station, model, words);
+    status = readDevice(interface, station, model, words, parameters);
     (*interface)->USBInterfaceClose(interface);
   }
   (*interface)->Release(interface);
   return status;
+}
+
+SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t words[4]) {
+  return readUsb(station, model, words, NULL);
+}
+
+SigmaUsbResult SigmaUsbReadParameters(
+    uint8_t station, char model[17], SigmaUsbParameter parameters[SIGMA_USB_PARAMETER_COUNT]) {
+  return readUsb(station, model, NULL, parameters);
 }

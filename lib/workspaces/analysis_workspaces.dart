@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:csv/csv.dart';
 import 'package:file_selector/file_selector.dart';
@@ -6,23 +7,34 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engineering/sigmawin_trace.dart';
+import '../engineering/parameter_project.dart';
 import '../engineering/step_response.dart';
 import '../engineering/trace_analysis.dart';
 import '../engineering/trace_overlap.dart';
 import '../studio_files.dart';
+import '../online/sigma_usb_data.dart';
 import 'signal_chart.dart';
 import 'sigmawin_shell.dart';
 import 'trace_mapping_dialog.dart';
 import 'trace_overlap_panel.dart';
 
 class TraceWorkspace extends StatefulWidget {
-  const TraceWorkspace({super.key});
+  const TraceWorkspace({
+    super.key,
+    this.onTuning,
+    this.usbModel,
+    this.onStartUsbTrace,
+  });
+
+  final ValueChanged<TraceCapture>? onTuning;
+  final String? usbModel;
+  final VoidCallback? onStartUsbTrace;
 
   @override
-  State<TraceWorkspace> createState() => _TraceWorkspaceState();
+  TraceWorkspaceState createState() => TraceWorkspaceState();
 }
 
-class _TraceWorkspaceState extends State<TraceWorkspace> {
+class TraceWorkspaceState extends State<TraceWorkspace> {
   static const _colors = [
     Color(0xFF3CFA11),
     Color(0xFFFF55FF),
@@ -47,6 +59,9 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
   int? _cursor;
   int? _zoomStart;
   (int, int)? _range;
+
+  Future<void> openCapture(TraceCapture capture) =>
+      _run(() => _selectCapture(capture, isNew: true));
 
   Future<void> _run(Future<void> Function() task) async {
     if (_busy) return;
@@ -105,6 +120,7 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
       if (isNew) _history.add(capture);
       _current = capture;
       _showOverlap = false;
+      if (capture.recording.isHostSampled) _fft = false;
       _channel = channel;
       _cursor = null;
       _cursorMode = false;
@@ -232,7 +248,7 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
         content: Text(
           '${capture.name}\n'
           'Samples: ${recording.seconds.length}\n'
-          'Sampling Rate: ${_number(recording.sampleRateHz)} Hz\n'
+          '${recording.isHostSampled ? 'Average host sampling rate' : 'Sampling Rate'}: ${_number(recording.sampleRateHz)} Hz\n'
           'Sampling Interval: ${_number(1000 / recording.sampleRateHz)} ms\n'
           'Channels: ${recording.channels.length}',
         ),
@@ -283,10 +299,26 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
                 WinButton(
                   _fft ? 'Trace Graph' : 'FFT',
                   icon: Icons.show_chart,
-                  onPressed: _current == null || _showOverlap
+                  onPressed:
+                      _current == null ||
+                          _showOverlap ||
+                          _current!.recording.isHostSampled
                       ? null
                       : () => setState(() => _fft = !_fft),
                 ),
+                if (!_showOverlap &&
+                    _current?.recording.isHostSampled == true &&
+                    _current!.recording.channels.containsKey(
+                      usbFeedbackSpeed,
+                    ) &&
+                    _current!.recording.channels.containsKey(usbReferenceSpeed))
+                  WinButton(
+                    '튜닝 분석',
+                    icon: Icons.insights,
+                    onPressed: widget.onTuning == null
+                        ? null
+                        : () => widget.onTuning!(_current!),
+                  ),
               ],
             ),
           ),
@@ -336,14 +368,18 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
       children: [
         const WinButton('Setting', icon: Icons.settings),
         const SizedBox(height: 6),
-        const WinButton('Start', icon: Icons.play_arrow),
+        WinButton(
+          'Start',
+          icon: Icons.play_arrow,
+          onPressed: _busy ? null : widget.onStartUsbTrace,
+        ),
         const SizedBox(height: 9),
         const Text('Trace Target', style: TextStyle(fontSize: 12)),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Text(
-            'Offline',
-            style: TextStyle(fontSize: 11, color: Colors.black54),
+            widget.usbModel ?? 'Offline',
+            style: const TextStyle(fontSize: 11, color: Colors.black54),
           ),
         ),
         Row(
@@ -652,7 +688,10 @@ class _TraceWorkspaceState extends State<TraceWorkspace> {
 }
 
 String _encodeTrace(TraceRecording recording) => Csv().encode([
-  ['time_s', ...recording.channels.keys],
+  [
+    recording.isHostSampled ? 'usb_time_s' : 'time_s',
+    ...recording.channels.keys,
+  ],
   for (final (i, time) in recording.seconds.indexed)
     [time, for (final channel in recording.channels.values) channel[i]],
 ]);
@@ -664,7 +703,14 @@ TraceAnalysis _measureChannel(
 String _number(double value) => value.toStringAsPrecision(4);
 
 class SimulationWorkspace extends StatefulWidget {
-  const SimulationWorkspace({super.key});
+  const SimulationWorkspace({
+    super.key,
+    this.measuredTrace,
+    this.usbParameters,
+  });
+
+  final TraceCapture? measuredTrace;
+  final ParameterSnapshot? usbParameters;
 
   @override
   State<SimulationWorkspace> createState() => _SimulationWorkspaceState();
@@ -696,6 +742,25 @@ class _SimulationWorkspaceState extends State<SimulationWorkspace> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (widget.measuredTrace case final capture?)
+          _measuredTracking(capture),
+        if (widget.usbParameters case final snapshot?) ...[
+          Text(
+            'USB에서 읽은 튜닝 파라미터',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final parameter in snapshot.catalog.parameters)
+            if (const {
+              'Pn100',
+              'Pn101',
+              'Pn102',
+              'Pn103',
+            }.contains(parameter.number))
+              Text(
+                '${parameter.number} · ${parameter.name} · ${parameter.values.single.display} ${parameter.unit}',
+              ),
+          const Divider(height: 32),
+        ],
         Text('스텝 응답 시뮬레이션', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         const Text('정규화된 연속시간 2차 모델 · 단위 계단 입력 · 2초 관측 · 정착 밴드 ±2%'),
@@ -773,6 +838,56 @@ class _SimulationWorkspaceState extends State<SimulationWorkspace> {
           '후보 · ${result(_candidate)}',
           style: TextStyle(color: colors.primary),
         ),
+      ],
+    );
+  }
+
+  Widget _measuredTracking(TraceCapture capture) {
+    final recording = capture.recording;
+    final feedback = recording.channels[usbFeedbackSpeed]!;
+    final reference = recording.channels[usbReferenceSpeed]!;
+    var squaredError = 0.0;
+    var peakError = 0.0;
+    for (var i = 0; i < reference.length; i++) {
+      final error = (reference[i] - feedback[i]).abs();
+      squaredError += error * error;
+      peakError = math.max(peakError, error);
+    }
+    final rms = math.sqrt(squaredError / reference.length);
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ChartCard(
+          title: '실측 속도 추종 · ${capture.name}',
+          chart: SignalChart(
+            series: [
+              (
+                color: colors.tertiary,
+                points: [
+                  for (var i = 0; i < reference.length; i++)
+                    Offset(recording.seconds[i], reference[i]),
+                ],
+              ),
+              (
+                color: colors.primary,
+                points: [
+                  for (var i = 0; i < feedback.length; i++)
+                    Offset(recording.seconds[i], feedback[i]),
+                ],
+              ),
+            ],
+            xUnit: 's',
+            label: '실측 속도 지령과 피드백 원본값',
+          ),
+          note: '지령(보라) · 피드백(파랑) · 원본값',
+        ),
+        Text(
+          'RMS 오차 ${rms.toStringAsFixed(2)} · 최대 오차 ${peakError.toStringAsFixed(2)}',
+        ),
+        if (reference.every((value) => value == reference.first))
+          const Text('지령이 일정한 기록입니다.'),
+        const Divider(height: 32),
       ],
     );
   }

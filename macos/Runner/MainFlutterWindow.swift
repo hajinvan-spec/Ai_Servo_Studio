@@ -23,13 +23,16 @@ class MainFlutterWindow: NSWindow {
         } else {
           result(FlutterError(code: "usb_registry", message: nil, details: nil))
         }
-      case "readSigmaUsbSnapshot":
+      case "readSigmaUsbSnapshot", "readSigmaUsbParameters":
         guard let station = call.arguments as? Int, (1...239).contains(station) else {
           result(FlutterError(code: "station", message: nil, details: nil))
           return
         }
+        let parameters = call.method == "readSigmaUsbParameters"
         MainFlutterWindow.usbQueue.async {
-          let response = MainFlutterWindow.readSigmaUsbSnapshot(station: UInt8(station))
+          let response = parameters
+            ? MainFlutterWindow.readSigmaUsbParameters(station: UInt8(station))
+            : MainFlutterWindow.readSigmaUsbSnapshot(station: UInt8(station))
           DispatchQueue.main.async { result(response) }
         }
       default:
@@ -44,7 +47,7 @@ class MainFlutterWindow: NSWindow {
 
   private static func readSigmaUsbSnapshot(station: UInt8) -> Any {
     var model = [CChar](repeating: 0, count: 17)
-    var words = [UInt16](repeating: 0, count: 3)
+    var words = [UInt16](repeating: 0, count: 4)
     let status = model.withUnsafeMutableBufferPointer { modelBuffer in
       words.withUnsafeMutableBufferPointer { wordBuffer in
         SigmaUsbReadSnapshot(station, modelBuffer.baseAddress!, wordBuffer.baseAddress!)
@@ -53,6 +56,24 @@ class MainFlutterWindow: NSWindow {
     if status == SigmaUsbSuccess {
       return ["model": String(cString: model), "words": words.map(Int.init)] as [String: Any]
     }
+    return usbError(status)
+  }
+
+  private static func readSigmaUsbParameters(station: UInt8) -> Any {
+    var model = [CChar](repeating: 0, count: 17)
+    var parameters = [SigmaUsbParameter](repeating: SigmaUsbParameter(),
+                                          count: Int(SIGMA_USB_PARAMETER_COUNT))
+    let status = model.withUnsafeMutableBufferPointer { modelBuffer in
+      parameters.withUnsafeMutableBufferPointer { parameterBuffer in
+        SigmaUsbReadParameters(station, modelBuffer.baseAddress!, parameterBuffer.baseAddress!)
+      }
+    }
+    guard status == SigmaUsbSuccess else { return usbError(status) }
+    let rows = parameters.map { [Int($0.number), Int($0.raw), Int($0.size)] }
+    return ["model": String(cString: model), "parameters": rows] as [String: Any]
+  }
+
+  private static func usbError(_ status: SigmaUsbResult) -> FlutterError {
     let code: String
     switch status {
     case SigmaUsbNotFound: code = "not_found"
