@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engineering/parameter_project.dart';
 import '../engineering/parameter_spec.dart';
 import '../sigma_csv.dart';
+import '../online/sigma_usb_data.dart';
 import '../studio_files.dart';
 import 'sigmawin_shell.dart';
 
@@ -28,6 +29,7 @@ class ParameterGrid extends StatefulWidget {
     required this.onProjectOpen,
     required this.onStage,
     this.onReadUsb,
+    this.onWriteUsb,
   });
   final ParameterSnapshot? snapshot;
   final int axis;
@@ -36,6 +38,8 @@ class ParameterGrid extends StatefulWidget {
   final VoidCallback onProjectOpen;
   final StageParameters onStage;
   final VoidCallback? onReadUsb;
+  final Future<String?> Function(String number, int expected, int value)?
+  onWriteUsb;
 
   @override
   State<ParameterGrid> createState() => _ParameterGridState();
@@ -161,6 +165,118 @@ class _ParameterGridState extends State<ParameterGrid> {
     } on FormatException catch (error) {
       setState(() => _message = error.message);
     }
+  }
+
+  Future<void> _showUsbWrite() async {
+    final write = widget.onWriteUsb;
+    if (write == null) return;
+    final candidates = _catalog!.parameters
+        .where(
+          (parameter) =>
+              sigmaUsbWritable.containsKey(parameter.number) &&
+              int.tryParse(parameter.values.single.raw) != null,
+        )
+        .toList();
+    if (candidates.isEmpty) return;
+    var selected = candidates.first;
+    var draft = '';
+    String? error;
+    var busy = false;
+    final success = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final (minimum, maximum) = sigmaUsbWritable[selected.number]!;
+          final current = int.parse(selected.values.single.raw);
+          return PopScope(
+            canPop: !busy,
+            child: AlertDialog(
+              title: const Text('USB 파라미터 쓰기'),
+              content: SizedBox(
+                width: 390,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: selected.number,
+                      items: [
+                        for (final parameter in candidates)
+                          DropdownMenuItem(
+                            value: parameter.number,
+                            child: Text(
+                              '${parameter.number} · ${parameter.name}',
+                            ),
+                          ),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (number) => setDialogState(() {
+                              selected = candidates.firstWhere(
+                                (p) => p.number == number,
+                              );
+                              draft = '';
+                              error = null;
+                            }),
+                    ),
+                    Text('현재 원본값 $current · 입력 범위 $minimum–$maximum'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: ValueKey(selected.number),
+                      onChanged: (value) => draft = value,
+                      enabled: !busy,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: '새 원본값'),
+                    ),
+                    if (error case final message?) Text(message),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: busy ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('취소'),
+                ),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final value = int.tryParse(draft.trim());
+                          if (value == null ||
+                              value < minimum ||
+                              value > maximum) {
+                            setDialogState(() => error = '입력 범위 안의 정수를 입력하세요.');
+                            return;
+                          }
+                          setDialogState(() {
+                            busy = true;
+                            error = null;
+                          });
+                          final failure = await write(
+                            selected.number,
+                            current,
+                            value,
+                          );
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() {
+                            busy = false;
+                            error = failure;
+                          });
+                          if (failure == null) {
+                            Navigator.pop(dialogContext, true);
+                          }
+                        },
+                  child: Text(busy ? '확인 중…' : '장비에 쓰기'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted && success == true) widget.onReadUsb?.call();
   }
 
   Future<void> _showCellMenu(
@@ -309,9 +425,7 @@ class _ParameterGridState extends State<ParameterGrid> {
         'Read from Servo',
         [
           ('Edited\nParameters', Icons.download, null),
-          ('All\nParameters', Icons.download_for_offline, null),
-          if (widget.onReadUsb case final read?)
-            ('USB\nParameters', Icons.usb, read),
+          ('All\nParameters', Icons.download_for_offline, widget.onReadUsb),
         ],
       ),
       (
@@ -320,6 +434,8 @@ class _ParameterGridState extends State<ParameterGrid> {
           ('Edited\nParameters', Icons.upload, null),
           ('All\nParameters', Icons.upload_file, null),
           ('Save to\nFlash Memory', Icons.bolt, null),
+          if (widget.onWriteUsb != null)
+            ('USB\nParameter', Icons.usb, _showUsbWrite),
         ],
       ),
       (

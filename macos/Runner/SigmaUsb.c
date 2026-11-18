@@ -40,21 +40,17 @@ static IOUSBInterfaceInterface245 **getInterface(io_service_t service) {
   return interface;
 }
 
-static SigmaUsbResult readWords(
+static SigmaUsbResult exchange(
     IOUSBInterfaceInterface245 **interface, UInt8 output, UInt8 input,
-    uint8_t station, uint16_t reg, uint8_t count, uint8_t *data) {
-  uint32_t address = 0x80000000u + 2u * reg;
-  uint8_t request[] = {station, 0x42, 0xFF, 0, 1, 0x12, 0, count,
-                       address >> 24, address >> 16, address >> 8, address, 0, 0};
-  uint16_t crc = crc16(request, sizeof(request) - 2);
-  request[12] = crc & 0xFF;
-  request[13] = crc >> 8;
-  if ((*interface)->WritePipeTO(interface, output, request, sizeof(request), 250, 350) != kIOReturnSuccess) {
+    uint8_t *request, size_t requestLength, uint8_t *data, UInt32 payload) {
+  uint16_t crc = crc16(request, requestLength - 2);
+  request[requestLength - 2] = crc & 0xFF;
+  request[requestLength - 1] = crc >> 8;
+  if ((*interface)->WritePipeTO(interface, output, request, (UInt32)requestLength, 250, 350) != kIOReturnSuccess) {
     return SigmaUsbUnavailable;
   }
 
   uint8_t response[64] = {0};
-  const UInt32 payload = 2u * count;
   const UInt32 expected = 10u + payload;
   UInt32 used = 0;
   for (int fragment = 0; used < expected && fragment < 4; ++fragment) {
@@ -67,20 +63,74 @@ static SigmaUsbResult readWords(
     if (result != kIOReturnSuccess) return SigmaUsbUnavailable;
     if (received == 0 || received > sizeof(response) - used) return SigmaUsbInvalidResponse;
     used += received;
-    if (used >= 2 && (response[1] & 0x80)) return SigmaUsbInvalidResponse;
+    if (used >= 8 && response[1] == 0xC2) {
+      if (used <= 14 && response[0] == request[0] &&
+          crc16(response, used - 2) == (response[used - 2] | (response[used - 1] << 8))) {
+        return SigmaUsbRejected;
+      }
+      if (used >= 14) return SigmaUsbInvalidResponse;
+    }
   }
 
-  if (used != expected || memcmp(request, response, 8) != 0 ||
+  if (used != expected || memcmp(request, response, payload ? 8 : 6) != 0 ||
       crc16(response, expected - 2) != (response[expected - 2] | (response[expected - 1] << 8))) {
     return SigmaUsbInvalidResponse;
   }
-  memcpy(data, response + 8, payload);
+  if (payload) memcpy(data, response + 8, payload);
+  return SigmaUsbSuccess;
+}
+
+static SigmaUsbResult readWords(
+    IOUSBInterfaceInterface245 **interface, UInt8 output, UInt8 input,
+    uint8_t station, uint16_t reg, uint8_t count, uint8_t *data) {
+  uint32_t address = 0x80000000u + 2u * reg;
+  uint8_t request[] = {station, 0x42, 0xFF, 0, 1, 0x12, 0, count,
+                       address >> 24, address >> 16, address >> 8, address, 0, 0};
+  return exchange(interface, output, input, request, sizeof(request), data, 2u * count);
+}
+
+typedef struct {
+  uint16_t number;
+  uint16_t expected;
+  uint16_t value;
+} ParameterChange;
+
+static SigmaUsbResult applyParameter(
+    IOUSBInterfaceInterface245 **interface, UInt8 output, UInt8 input,
+    uint8_t station, const ParameterChange *change) {
+  uint8_t current[2];
+  SigmaUsbResult result = readWords(interface, output, input, station, change->number, 1, current);
+  if (result != SigmaUsbSuccess) return result;
+  if ((current[0] << 8 | current[1]) != change->expected) return SigmaUsbValueChanged;
+  if (change->value == change->expected) return SigmaUsbSuccess;
+
+  uint8_t status[2];
+  result = readWords(interface, output, input, station, 0xE51B, 1, status);
+  if (result != SigmaUsbSuccess) return result;
+  uint8_t signals[4];
+  result = readWords(interface, output, input, station, 0xE110, 2, signals);
+  if (result != SigmaUsbSuccess) return result;
+  if (status[1] != 6 || (signals[3] & 1)) return SigmaUsbDriveActive;
+
+  // MEMOBUS consecutive write to the user parameter address, then read it back.
+  const uint32_t address = 0x80000000u + 2u * change->number;
+  uint8_t request[] = {station, 0x42, 0xFF, 0, 2, 0x12, 0, 1,
+                       address >> 24, address >> 16, address >> 8, address,
+                       change->value >> 8, change->value, 0, 0};
+  result = exchange(interface, output, input, request, sizeof(request), NULL, 0);
+  if (result == SigmaUsbRejected) return result;
+  if (result != SigmaUsbSuccess) return SigmaUsbUnverifiedWrite;
+  result = readWords(interface, output, input, station, change->number, 1, current);
+  if (result != SigmaUsbSuccess || (current[0] << 8 | current[1]) != change->value) {
+    return SigmaUsbUnverifiedWrite;
+  }
   return SigmaUsbSuccess;
 }
 
 static SigmaUsbResult readDevice(
     IOUSBInterfaceInterface245 **interface, uint8_t station,
-    char model[17], uint16_t *words, SigmaUsbParameter *parameters) {
+    char model[17], uint16_t *words, SigmaUsbParameter *parameters,
+    const ParameterChange *change) {
   UInt8 count = 0, output = 0, input = 0;
   if ((*interface)->GetNumEndpoints(interface, &count) != kIOReturnSuccess) {
     return SigmaUsbUnavailable;
@@ -110,21 +160,29 @@ static SigmaUsbResult readDevice(
   model[length] = '\0';
   if (strncmp(model, "SGD7", 4) != 0) return SigmaUsbInvalidResponse;
 
+  if (change) {
+    if (strcmp(model, "SGD7S-R90A20A") != 0) return SigmaUsbInvalidResponse;
+    return applyParameter(interface, output, input, station, change);
+  }
+
   if (parameters) {
     if (strcmp(model, "SGD7S-R90A20A") != 0) return SigmaUsbInvalidResponse;
     static const struct { uint16_t number; uint8_t size; } definitions[SIGMA_USB_PARAMETER_COUNT] = {
-      {0x000, 2}, {0x100, 2}, {0x101, 2}, {0x102, 2}, {0x103, 2}, {0x104, 2},
-      {0x105, 2}, {0x106, 2}, {0x109, 2}, {0x10A, 2}, {0x10B, 2}, {0x212, 4}
+#include "SigmaUsbParameters.inc"
     };
     for (size_t index = 0; index < SIGMA_USB_PARAMETER_COUNT; ++index) {
       uint8_t data[4];
       const uint8_t size = definitions[index].size;
       const uint16_t number = definitions[index].number;
       result = readWords(interface, output, input, station, number, size / 2, data);
+      if (result == SigmaUsbRejected) {
+        parameters[index] = (SigmaUsbParameter){.number = number, .size = size};
+        continue;
+      }
       if (result != SigmaUsbSuccess) return result;
       uint32_t raw = (uint32_t)(data[0] << 8 | data[1]);
       if (size == 4) raw |= ((uint32_t)(data[2] << 8 | data[3])) << 16;
-      parameters[index] = (SigmaUsbParameter){.number = number, .raw = raw, .size = size};
+      parameters[index] = (SigmaUsbParameter){.number = number, .raw = raw, .size = size, .available = 1};
     }
   } else {
     uint8_t speeds[4];
@@ -144,7 +202,8 @@ static SigmaUsbResult readDevice(
   return SigmaUsbSuccess;
 }
 
-static SigmaUsbResult readUsb(uint8_t station, char model[17], uint16_t *words, SigmaUsbParameter *parameters) {
+static SigmaUsbResult readUsb(uint8_t station, char model[17], uint16_t *words, SigmaUsbParameter *parameters,
+    const ParameterChange *change) {
   if (station == 0 || station >= 0xF0) return SigmaUsbInvalidResponse;
   io_iterator_t devices = 0;
   if (IOServiceGetMatchingServices(
@@ -189,7 +248,7 @@ static SigmaUsbResult readUsb(uint8_t station, char model[17], uint16_t *words, 
   SigmaUsbResult status = SigmaUsbUnavailable;
   // Use the ordinary open, without seizing an interface from another process.
   if ((*interface)->USBInterfaceOpen(interface) == kIOReturnSuccess) {
-    status = readDevice(interface, station, model, words, parameters);
+    status = readDevice(interface, station, model, words, parameters, change);
     (*interface)->USBInterfaceClose(interface);
   }
   (*interface)->Release(interface);
@@ -197,10 +256,25 @@ static SigmaUsbResult readUsb(uint8_t station, char model[17], uint16_t *words, 
 }
 
 SigmaUsbResult SigmaUsbReadSnapshot(uint8_t station, char model[17], uint16_t words[4]) {
-  return readUsb(station, model, words, NULL);
+  return readUsb(station, model, words, NULL, NULL);
 }
 
 SigmaUsbResult SigmaUsbReadParameters(
     uint8_t station, char model[17], SigmaUsbParameter parameters[SIGMA_USB_PARAMETER_COUNT]) {
-  return readUsb(station, model, NULL, parameters);
+  return readUsb(station, model, NULL, parameters, NULL);
+}
+
+SigmaUsbResult SigmaUsbWriteParameter(
+    uint8_t station, uint16_t number, uint16_t expected, uint16_t value) {
+  // Numeric tuning settings cross-checked against the Sigma-7S product manual.
+  static const struct { uint16_t min, max; } ranges[] = {
+    {10, 20000}, {15, 51200}, {10, 20000}, {0, 20000}
+  };
+  if (number < 0x100 || number > 0x103 ||
+      value < ranges[number - 0x100].min || value > ranges[number - 0x100].max) {
+    return SigmaUsbInvalidResponse;
+  }
+  char model[17];
+  const ParameterChange change = {number, expected, value};
+  return readUsb(station, model, NULL, NULL, &change);
 }

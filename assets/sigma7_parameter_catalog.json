@@ -1,0 +1,2630 @@
+[
+  {
+    "number": 0,
+    "name": "Basic Function Selections 0",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1,
+    "name": "Application Function Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2,
+    "name": "기능 선택 응용 스위치 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 6,
+    "name": "Application Function Selections 6",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 7,
+    "name": "Application Function Selections 7",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 8,
+    "name": "Application Function Selections 8",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 9,
+    "name": "Application Function Selections 9",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 10,
+    "name": "Application Function Selections A",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 11,
+    "name": "Application Function Selections B",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 12,
+    "name": "Application Function Selections C",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 13,
+    "name": "Application Function Selections D",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 14,
+    "name": "Pn00E",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 15,
+    "name": "Application Function Selections F",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 33,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 34,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 64,
+    "name": "Σ-V Compatible Function Switch",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 128,
+    "name": "Application Function Selections 80",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 129,
+    "name": "Application Function Selections 81",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 216,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 217,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 256,
+    "name": "Speed Loop Gain",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 257,
+    "name": "Speed Loop Integral Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 258,
+    "name": "Position Loop Gain",
+    "size": 2,
+    "unit": "/s",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 259,
+    "name": "Moment of Inertia Ratio",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 260,
+    "name": "Second Speed Loop Gain",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 261,
+    "name": "Second Speed Loop Integral Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 262,
+    "name": "Second Position Loop Gain",
+    "size": 2,
+    "unit": "/s",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 265,
+    "name": "Feedforward",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 266,
+    "name": "Feedforward Filter Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 267,
+    "name": "게인 관련 응용 스위치",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 268,
+    "name": "Mode Switching Level for Torque Reference",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 269,
+    "name": "Mode Switching Level for Speed Reference",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 270,
+    "name": "Mode Switching Level for Acceleration",
+    "size": 2,
+    "unit": "min⁻¹/s 1 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 271,
+    "name": "Mode Switching Level for Position Deviation",
+    "size": 2,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 287,
+    "name": "Position Integral Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 289,
+    "name": "Friction Compensation Gain",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 290,
+    "name": "Second Friction Compensation Gain",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 291,
+    "name": "Friction Compensation Coefficient",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 292,
+    "name": "Friction Compensation Frequency Correction",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 293,
+    "name": "Friction Compensation Gain Correction",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 305,
+    "name": "Gain Switching Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 306,
+    "name": "Gain Switching Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 309,
+    "name": "Gain Switching Waiting Time 1",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 310,
+    "name": "Gain Switching Waiting Time 2",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 313,
+    "name": "Automatic Gain Switching Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 317,
+    "name": "Current Gain Level",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 320,
+    "name": "Model Following Control-Related Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 321,
+    "name": "Model Following Control Gain",
+    "size": 2,
+    "unit": "/s",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 322,
+    "name": "Model Following Control Gain Correction Model Following Con-",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 323,
+    "name": "Model Following Control Bias in the Forward Direction",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 324,
+    "name": "Model Following Control Bias in the Reverse Direction",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 325,
+    "name": "Vibration Suppression Frequency A",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 326,
+    "name": "Vibration Suppression Frequency B Model Following Con-",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 327,
+    "name": "Model Following Control Speed Feedforward Compensation",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 328,
+    "name": "Second Model Following Control Gain Second Model Follow-",
+    "size": 2,
+    "unit": "/s",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 329,
+    "name": "Second Model Following Control Gain Correction",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 330,
+    "name": "Vibration Suppression Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 331,
+    "name": "Vibration Suppression Correction",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 335,
+    "name": "Control-Related Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 352,
+    "name": "Anti-Resonance Control-Related Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 353,
+    "name": "Anti-Resonance Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 354,
+    "name": "Anti-Resonance Gain Correction",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 355,
+    "name": "Anti-Resonance Damping Gain",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 356,
+    "name": "Anti-Resonance Filter Time Constant 1 Correction Anti-Resonance Filter",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 357,
+    "name": "Anti-Resonance Filter Time Constant 2 Correction",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 358,
+    "name": "Anti-Resonance Damping Gain 2",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 368,
+    "name": "Tuning-less FunctionRelated Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 385,
+    "name": "Mode Switching Level for Speed Reference",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 386,
+    "name": "Mode Switching Level for Acceleration",
+    "size": 2,
+    "unit": "mm/s2 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 512,
+    "name": "Pn200",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 517,
+    "name": "Multiturn Limit",
+    "size": 2,
+    "unit": "rev",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 519,
+    "name": "Position Control Function Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 522,
+    "name": "Number of External Encoder Scale Pitches",
+    "size": 4,
+    "unit": "pitch/ revolution",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 526,
+    "name": "Electronic Gear Ratio (Numerator)",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 528,
+    "name": "Electronic Gear Ratio (Denominator)",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 530,
+    "name": "Number of Encoder Output Pulses",
+    "size": 4,
+    "unit": "P/Rev",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 534,
+    "name": "Pn216",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 535,
+    "name": "Pn217",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 554,
+    "name": "Fully-closed Control Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 560,
+    "name": "Position Control Expansion Function Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 561,
+    "name": "Backlash Compensation",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 1,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 563,
+    "name": "Backlash Compensation Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 576,
+    "name": "Pn240",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 641,
+    "name": "Encoder Output Resolution",
+    "size": 2,
+    "unit": "edge/ pitch",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 642,
+    "name": "Linear Encoder Scale Pitch",
+    "size": 4,
+    "unit": "μm",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 768,
+    "name": "속도 지령 입력 게인",
+    "size": 2,
+    "unit": "V",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 769,
+    "name": "내부 설정 속도 1",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 770,
+    "name": "내부 설정 속도 2",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 771,
+    "name": "내부 설정 속도 3",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 772,
+    "name": "Jogging Speed",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 773,
+    "name": "Soft Start Acceleration Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 774,
+    "name": "Soft Start Deceleration Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 775,
+    "name": "속도 지령 필터 시정수",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 776,
+    "name": "Speed Feedback Filter Time Constant Deceleration Time for",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 778,
+    "name": "Deceleration Time for Servo OFF and Forced Stops Speed Feedforward",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 780,
+    "name": "Speed Feedforward Average Movement Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 784,
+    "name": "Vibration Detection Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 785,
+    "name": "Vibration Detection Sensitivity",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 786,
+    "name": "Vibration Detection Level",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 790,
+    "name": "Maximum Motor Speed",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 804,
+    "name": "Moment of Inertia Calculation Starting Level",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 899,
+    "name": "Jogging Speed",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 900,
+    "name": "Vibration Detection Level",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 901,
+    "name": "Maximum Motor Speed First Stage First Torque",
+    "size": 2,
+    "unit": "00 mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1024,
+    "name": "토크 지령 입력 게인",
+    "size": 2,
+    "unit": "V",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1025,
+    "name": "First Stage First Torque Reference Filter Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1026,
+    "name": "Forward Torque Limit",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1027,
+    "name": "Reverse Torque Limit",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1028,
+    "name": "Forward External Torque Limit",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1029,
+    "name": "Reverse External Torque Limit",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1030,
+    "name": "Emergency Stop Torque",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1031,
+    "name": "Speed Limit during Torque Control",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1032,
+    "name": "토크 관련 기능 스위치",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1033,
+    "name": "First Stage Notch Filter Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1034,
+    "name": "First Stage Notch Filter Q Value",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1035,
+    "name": "First Stage Notch Filter Depth",
+    "size": 2,
+    "unit": "",
+    "digits": 3,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1036,
+    "name": "Second Stage Notch Filter Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1037,
+    "name": "Second Stage Notch Filter Q Value",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1038,
+    "name": "Second Stage Notch Filter Depth Second Stage Second",
+    "size": 2,
+    "unit": "",
+    "digits": 3,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1039,
+    "name": "Second Stage Second Torque Reference Filter Frequency Second Stage Second",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1040,
+    "name": "Second Stage Second Torque Reference Filter Q Value First Stage Second",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1042,
+    "name": "First Stage Second Torque Reference Filter Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1046,
+    "name": "Torque-Related Function Selections 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1047,
+    "name": "Third Stage Notch Filter Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1048,
+    "name": "Third Stage Notch Filter Q Value",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1049,
+    "name": "Third Stage Notch Filter Depth",
+    "size": 2,
+    "unit": "",
+    "digits": 3,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1050,
+    "name": "Fourth Stage Notch Filter Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1051,
+    "name": "Fourth Stage Notch Filter Q Value",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1052,
+    "name": "Fourth Stage Notch Filter Depth",
+    "size": 2,
+    "unit": "",
+    "digits": 3,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1053,
+    "name": "Fifth Stage Notch Filter Frequency",
+    "size": 2,
+    "unit": "Hz",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1054,
+    "name": "Fifth Stage Notch Filter Q Value",
+    "size": 2,
+    "unit": "",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1055,
+    "name": "Fifth Stage Notch Filter Depth",
+    "size": 2,
+    "unit": "",
+    "digits": 3,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1059,
+    "name": "Speed Ripple Compensation Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1060,
+    "name": "Torque Limit at Main Circuit Voltage Drop Release Time for Torque",
+    "size": 2,
+    "unit": "%*2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1061,
+    "name": "Release Time for Torque Limit at Main Circuit Voltage Drop",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1062,
+    "name": "Torque Feedforward Average Movement Time",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1063,
+    "name": "Speed Ripple sation Enable",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1082,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1110,
+    "name": "Sweep Torque ence Amplitude",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1120,
+    "name": "Notch Filter Adjustment Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1141,
+    "name": "Gravity CompensationRelated Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1142,
+    "name": "Gravity Compensation Torque",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1152,
+    "name": "Speed Limit during Force Control",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1153,
+    "name": "Polarity Detection Speed Loop Gain Polarity Detection",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1154,
+    "name": "Polarity Detection Speed Loop Integral Time Constant",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1155,
+    "name": "Forward Force",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1156,
+    "name": "Reverse Force",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1157,
+    "name": "Polarity Detection ence Speed Polarity Detection",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1158,
+    "name": "Polarity Detection ence Acceleration/ Deceleration Time",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1159,
+    "name": "Pn487",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1160,
+    "name": "Pn488",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1168,
+    "name": "Polarity Detection Level Polarity Detection",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1173,
+    "name": "Polarity Detection firmation Force Reference",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1176,
+    "name": "Polarity Detection able Error Range",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1183,
+    "name": "Speed Ripple Compensation Enable Speed",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1281,
+    "name": "제로 클램프 레벨",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1282,
+    "name": "Rotation Detection Speed Coincidence",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1283,
+    "name": "Speed Coincidence Detection Signal Output Width",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1286,
+    "name": "Brake Reference-Servo OFF Delay Time",
+    "size": 2,
+    "unit": "×10ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1287,
+    "name": "Brake Reference put Speed Level",
+    "size": 2,
+    "unit": "min⁻¹",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1288,
+    "name": "Servo OFF-Brake mand Waiting Time",
+    "size": 2,
+    "unit": "×10ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1289,
+    "name": "Momentary Power ruption Hold Time",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1290,
+    "name": "Input Signal Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1291,
+    "name": "Input Signal Selections 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1294,
+    "name": "Output Signal Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1295,
+    "name": "Output Signal Selections 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1296,
+    "name": "Output Signal Selections 3",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1297,
+    "name": "Input Signal Selections 5",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1298,
+    "name": "Output Signal Inverse Settings",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1299,
+    "name": "Pn513",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1300,
+    "name": "Output Signal Selections 4",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1302,
+    "name": "Input Signal Selections 7",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1304,
+    "name": "Pn518",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1305,
+    "name": "Pn519",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1307,
+    "name": "Motor-Load Position Deviation Overflow Detection Level",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1310,
+    "name": "Position Deviation Overflow Warning Level",
+    "size": 2,
+    "unit": "% 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1312,
+    "name": "Position Deviation Overflow Alarm Level",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1314,
+    "name": "Positioning Completed Width",
+    "size": 4,
+    "unit": "지령단위 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1316,
+    "name": "Near Signal Width Position Deviation Over-",
+    "size": 4,
+    "unit": "지령단위 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1318,
+    "name": "Position Deviation Overflow Alarm Level at Servo ON Position Deviation Over-",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1320,
+    "name": "Position Deviation Overflow Warning Level at Servo ON",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1321,
+    "name": "Speed Limit Level at Servo ON",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1322,
+    "name": "Multiplier per Fullyclosed Rotation",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1323,
+    "name": "Overload Warning Level",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1324,
+    "name": "Base Current Derating at Motor Overload Detection",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1327,
+    "name": "Pn52F",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1328,
+    "name": "Program JoggingRelated Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1329,
+    "name": "Program Jogging Travel Distance",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1331,
+    "name": "Program Jogging Movement Speed",
+    "size": 2,
+    "unit": "min⁻¹ 1",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1332,
+    "name": "Program Jogging Acceleration/Deceleration Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1333,
+    "name": "Program Jogging Waiting Time",
+    "size": 2,
+    "unit": "ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1334,
+    "name": "Program Jogging Number of Movements",
+    "size": 2,
+    "unit": "time",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1360,
+    "name": "Analog Monitor 1 Offset Voltage",
+    "size": 2,
+    "unit": "V",
+    "digits": 1,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 1361,
+    "name": "Analog Monitor 2 Offset Voltage",
+    "size": 2,
+    "unit": "V",
+    "digits": 1,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 1362,
+    "name": "Analog Monitor 1 Magnification",
+    "size": 2,
+    "unit": "× 0.01",
+    "digits": 2,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 1363,
+    "name": "Analog Monitor 2 Magnification",
+    "size": 2,
+    "unit": "× 0.01",
+    "digits": 2,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 1370,
+    "name": "Power Consumption Monitor Unit Time",
+    "size": 2,
+    "unit": "min",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1376,
+    "name": "Residual Vibration Detection Width",
+    "size": 2,
+    "unit": "%",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1377,
+    "name": "Overshoot Detection Level",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1386,
+    "name": "Output Signal Reference Method Selections 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1387,
+    "name": "Reserved parameters (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1409,
+    "name": "Zero Speed Level Speed Coincidence",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1410,
+    "name": "Speed Coincidence Detection Signal Output Width",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1411,
+    "name": "Brake Reference Output Speed Level",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1412,
+    "name": "Speed Limit Level at Servo ON",
+    "size": 2,
+    "unit": "mm/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1413,
+    "name": "Program Jogging Movement Speed",
+    "size": 2,
+    "unit": "mm/s 1%/",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1414,
+    "name": "Motor Running Cooling Ratio Polarity Detection",
+    "size": 2,
+    "unit": "%/ Max. speed",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1415,
+    "name": "Polarity Detection Execution Selection for Absolute Linear Encoder",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1536,
+    "name": "Regenerative Resistor Depends Capacity*4 Dynamic Brake Resis-",
+    "size": 2,
+    "unit": "0 W",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1537,
+    "name": "Dynamic Brake Resistor Allowable Energy Consumption",
+    "size": 2,
+    "unit": "0 J",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1539,
+    "name": "Regenerative Resistance",
+    "size": 2,
+    "unit": "mΩ 10",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1540,
+    "name": "Dynamic Brake Resistance",
+    "size": 2,
+    "unit": "mΩ 10",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1562,
+    "name": "Overheat Protection Selections",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 1563,
+    "name": "Overheat Alarm Level",
+    "size": 2,
+    "unit": "V",
+    "digits": 2,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1564,
+    "name": "Overheat Warning Level",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1565,
+    "name": "Overheat Alarm Filter Time",
+    "size": 2,
+    "unit": "s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1569,
+    "name": "Pn621",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1570,
+    "name": "Pn622",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1571,
+    "name": "Pn623",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1572,
+    "name": "Pn624",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1573,
+    "name": "Pn625",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1574,
+    "name": "Pn626",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1575,
+    "name": "Pn627",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 1576,
+    "name": "Pn628",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2048,
+    "name": "Communications Controls",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2049,
+    "name": "Application Function Selections 6 (Software Limits)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2051,
+    "name": "Origin Range",
+    "size": 2,
+    "unit": "지령단위 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2052,
+    "name": "Forward Software Limit",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2054,
+    "name": "Reverse Software Limit",
+    "size": 4,
+    "unit": "지령단위 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2056,
+    "name": "Absolute Encoder Origin Offset",
+    "size": 4,
+    "unit": "지령단위 10,000",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2058,
+    "name": "First Stage Linear Acceleration Constant",
+    "size": 2,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2059,
+    "name": "Second Stage Linear Acceleration Constant",
+    "size": 2,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2060,
+    "name": "Acceleration Constant Switching Speed",
+    "size": 2,
+    "unit": "00 지령단위/s 10,000",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2061,
+    "name": "First Stage Linear Deceleration Constant",
+    "size": 2,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2062,
+    "name": "Second Stage Linear Deceleration Constant",
+    "size": 2,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2063,
+    "name": "Deceleration Constant Switching Speed",
+    "size": 2,
+    "unit": "00 지령단위/s 100 ref-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2064,
+    "name": "Exponential Acceleration/Deceleration Bias Exponential Accelera-",
+    "size": 2,
+    "unit": "00 지령단위/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2065,
+    "name": "Exponential Acceleration/Deceleration Time Constant",
+    "size": 2,
+    "unit": "ms",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2066,
+    "name": "Movement Average Time",
+    "size": 2,
+    "unit": "ms 1 refer-",
+    "digits": 1,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2068,
+    "name": "External Positioning Final Travel Distance",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2070,
+    "name": "Reserved parameters (Do not change.)",
+    "size": 2,
+    "unit": "– 100 ref-",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2071,
+    "name": "Origin Approach Speed 1",
+    "size": 2,
+    "unit": "00 지령단위/s 100 ref-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2072,
+    "name": "Origin Approach Speed 2",
+    "size": 2,
+    "unit": "00 지령단위/s 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2073,
+    "name": "Final Travel Distance for Origin Return",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2078,
+    "name": "Reserved parameters (Do not change.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2079,
+    "name": "Reserved parameters (Do not change.)",
+    "size": 2,
+    "unit": "– 1 refer-",
+    "digits": 0,
+    "hex": true,
+    "signed": true
+  },
+  {
+    "number": 2080,
+    "name": "Forward Latching Area",
+    "size": 4,
+    "unit": "지령단위 1 refer-",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2082,
+    "name": "Reverse Latching Area",
+    "size": 4,
+    "unit": "지령단위",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2085,
+    "name": "Pn825",
+    "size": 2,
+    "unit": "0000h to – FFFFh",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2087,
+    "name": "Pn827",
+    "size": 2,
+    "unit": "referto 65,535 ence units/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2089,
+    "name": "Pn829",
+    "size": 2,
+    "unit": "to 65,535 10 ms",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2090,
+    "name": "Pn82A",
+    "size": 2,
+    "unit": "– –",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2091,
+    "name": "Pn82B",
+    "size": 2,
+    "unit": "– –",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2092,
+    "name": "Pn82C",
+    "size": 2,
+    "unit": "– –",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2093,
+    "name": "Pn82D",
+    "size": 2,
+    "unit": "– –",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2094,
+    "name": "Pn82E",
+    "size": 2,
+    "unit": "– –",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2099,
+    "name": "Motion Settings",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2100,
+    "name": "First Stage Linear Acceleration Constant 2",
+    "size": 4,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2102,
+    "name": "Second Stage Linear Acceleration Constant",
+    "size": 4,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2104,
+    "name": "A cc e l er a ti o n C o n s tant Sw it c h in g S p ee d 2",
+    "size": 4,
+    "unit": "지령단위/s 10,000",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2106,
+    "name": "First Stage Linear Deceleration Constant",
+    "size": 4,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2108,
+    "name": "Second Stage Linear Deceleration Constant",
+    "size": 4,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2110,
+    "name": "D ec e l e r a ti o n C o n s tant Sw it c h i n g S p ee d 2",
+    "size": 4,
+    "unit": "지령단위/s 10,000",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2112,
+    "name": "Linear Deceleration Constant 2 for Stopping",
+    "size": 4,
+    "unit": "지령단위/s2",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2114,
+    "name": "Second Origin Approach Speed 1",
+    "size": 4,
+    "unit": "00 지령단위/s 100 ref-",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2116,
+    "name": "Second Origin Approach Speed 2 POSING Command",
+    "size": 4,
+    "unit": "00 지령단위/s",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2118,
+    "name": "POSING Command Scurve Acceleration/ Deceleration Rate",
+    "size": 2,
+    "unit": "%",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2128,
+    "name": "Number of Latch Sequences",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2129,
+    "name": "Continuous Latch Sequence Count",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2130,
+    "name": "Latch Sequence 1 to Settings",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2131,
+    "name": "Latch Sequence 5 to Settings",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2144,
+    "name": "SVCMD_IO Input Signal Monitor Allocations",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2145,
+    "name": "SVCMD_IO Input Signal Monitor Allocations",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2146,
+    "name": "SVCMD_IO Input Signal Monitor Allocations",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2147,
+    "name": "SVCMD_IO Input Signal Monitor Allocations",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2152,
+    "name": "SVCMD_IO Output Signal Monitor Allocations 1",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2153,
+    "name": "SVCMD_IO Output Signal Monitor Allocations 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2169,
+    "name": "Reserved parameter (Do not change.) Station Address Moni-",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2176,
+    "name": "Station Address Monitor (for maintenance, 03h read only) Set Transmission Byte",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2177,
+    "name": "Count Monitor [bytes] (for maintenance, read only)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2178,
+    "name": "[× μs] ting Monitor 0.25 0h (for maintenance, read only)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2179,
+    "name": "Setting Monitor [transmission cycles] (for maintenance, read only)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2180,
+    "name": "Communications Controls 2",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2186,
+    "name": "Receive Error Counter Monitor (for maintenance, read only)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2192,
+    "name": "tor during Alarm/Warning FFFFFFFFh (for maintenance, read only)",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2216,
+    "name": "during Alarm/Warning (for maintenance, read FFFFFFFFh only)",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2304,
+    "name": "Number of Parameter Banks",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2305,
+    "name": "Number of Parameter Bank Members",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": false
+  },
+  {
+    "number": 2306,
+    "name": "Parameter Bank Member Definition Parameter Bank Data",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2336,
+    "name": "Parameter Bank Data (Not saved in nonvolatile memory.)",
+    "size": 2,
+    "unit": "",
+    "digits": 0,
+    "hex": true,
+    "signed": false
+  },
+  {
+    "number": 2586,
+    "name": "Reserved parameter (Do not change.)",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  },
+  {
+    "number": 2882,
+    "name": "Reserved parameter (Do not change.) manual for details.",
+    "size": 4,
+    "unit": "",
+    "digits": 0,
+    "hex": false,
+    "signed": true
+  }
+]

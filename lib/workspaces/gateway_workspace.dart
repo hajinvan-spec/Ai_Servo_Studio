@@ -44,6 +44,11 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
   bool get canReadUsbParameters =>
       isUsbOnline && _snapshot?.controller == sigmaUsbParameterModel;
   bool _readingParameters = false;
+  ParameterSnapshot? _usbParameterSnapshot;
+  bool canWriteUsbSnapshot(ParameterSnapshot? snapshot) =>
+      isUsbOnline &&
+      snapshot != null &&
+      identical(_usbParameterSnapshot, snapshot);
   Stopwatch? _traceClock;
   String? _traceModel;
   final _traceSamples = <(double, double, double)>[];
@@ -73,6 +78,7 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
       _reading = false;
       _client = null;
       _usbStation = null;
+      _usbParameterSnapshot = null;
       _snapshot = null;
       _error = null;
     });
@@ -187,7 +193,10 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
         station,
       );
       if (!mounted || generation != _generation) return;
-      widget.onParameters(parseSigmaUsbParameters(response, station));
+      final snapshot = await parseSigmaUsbParameters(response, station);
+      if (!mounted || generation != _generation) return;
+      _usbParameterSnapshot = snapshot;
+      widget.onParameters(snapshot);
     } on FormatException catch (error) {
       if (mounted && generation == _generation) {
         setState(() => _error = error.message);
@@ -200,6 +209,52 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
       if (mounted && generation == _generation) {
         setState(() => _error = '이 앱 빌드에서 USB 파라미터 조회를 사용할 수 없습니다.');
       }
+    } finally {
+      if (mounted) setState(() => _readingParameters = false);
+    }
+  }
+
+  Future<String?> writeUsbParameter(
+    ParameterSnapshot snapshot,
+    String number,
+    int expected,
+    int value,
+  ) async {
+    final station = _usbStation;
+    final range = sigmaUsbWritable[number];
+    if (station == null ||
+        !canWriteUsbSnapshot(snapshot) ||
+        _readingParameters ||
+        _traceClock?.isRunning == true ||
+        range == null ||
+        value < range.$1 ||
+        value > range.$2) {
+      return 'USB 연결과 읽어 온 파라미터를 확인하세요.';
+    }
+    setState(() => _readingParameters = true);
+    try {
+      await _usbChannel.invokeMethod<void>('writeSigmaUsbParameter', [
+        station,
+        int.parse(number.substring(2), radix: 16),
+        expected,
+        value,
+      ]);
+      _usbParameterSnapshot = null;
+      return null;
+    } on PlatformException catch (error) {
+      if (error.code == 'parameter_changed' ||
+          error.code == 'write_unverified') {
+        _usbParameterSnapshot = null;
+      }
+      return switch (error.code) {
+        'drive_not_blocked' => '드라이브가 베이스블록 상태일 때만 쓸 수 있습니다.',
+        'parameter_rejected' => '드라이브가 이 파라미터 쓰기를 거절했습니다.',
+        'parameter_changed' => '드라이브 값이 바뀌었습니다. 전체 읽기로 갱신하세요.',
+        'write_unverified' => '쓰기 결과를 확인하지 못했습니다. 전체 읽기로 실제 값을 확인하세요.',
+        _ => 'USB 파라미터 쓰기에 실패했습니다.',
+      };
+    } on MissingPluginException {
+      return '이 앱 빌드에서 USB 쓰기를 사용할 수 없습니다.';
     } finally {
       if (mounted) setState(() => _readingParameters = false);
     }
@@ -282,6 +337,7 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
         _error = error.message;
         _online = false;
         _reading = false;
+        _usbParameterSnapshot = null;
         _traceClock?.stop();
         if (_snapshot == null) _client = null;
       });

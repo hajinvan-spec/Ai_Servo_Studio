@@ -35,6 +35,20 @@ class MainFlutterWindow: NSWindow {
             : MainFlutterWindow.readSigmaUsbSnapshot(station: UInt8(station))
           DispatchQueue.main.async { result(response) }
         }
+      case "writeSigmaUsbParameter":
+        guard let values = call.arguments as? [Int], values.count == 4,
+              (1...239).contains(values[0]),
+              values.dropFirst().allSatisfy({ (0...65535).contains($0) }) else {
+          result(FlutterError(code: "parameter", message: nil, details: nil))
+          return
+        }
+        MainFlutterWindow.usbQueue.async {
+          let status = SigmaUsbWriteParameter(
+            UInt8(values[0]), UInt16(values[1]), UInt16(values[2]), UInt16(values[3]))
+          DispatchQueue.main.async {
+            result(status == SigmaUsbSuccess ? nil : MainFlutterWindow.usbError(status))
+          }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -69,7 +83,10 @@ class MainFlutterWindow: NSWindow {
       }
     }
     guard status == SigmaUsbSuccess else { return usbError(status) }
-    let rows = parameters.map { [Int($0.number), Int($0.raw), Int($0.size)] }
+    let rows = parameters.map { parameter in
+      [Int(parameter.number), parameter.available != 0 ? Int(parameter.raw) as Any : NSNull(),
+       Int(parameter.size)] as [Any]
+    }
     return ["model": String(cString: model), "parameters": rows] as [String: Any]
   }
 
@@ -80,6 +97,10 @@ class MainFlutterWindow: NSWindow {
     case SigmaUsbMultipleDevices: code = "multiple"
     case SigmaUsbNoResponse: code = "no_response"
     case SigmaUsbInvalidResponse: code = "invalid_response"
+    case SigmaUsbRejected: code = "parameter_rejected"
+    case SigmaUsbDriveActive: code = "drive_not_blocked"
+    case SigmaUsbValueChanged: code = "parameter_changed"
+    case SigmaUsbUnverifiedWrite: code = "write_unverified"
     default: code = "usb_unavailable"
     }
     return FlutterError(code: code, message: nil, details: nil)

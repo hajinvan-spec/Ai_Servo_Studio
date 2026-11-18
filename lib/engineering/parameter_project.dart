@@ -38,7 +38,9 @@ class ParameterProject {
       final registers = <List<int?>>[
         for (final (row, parameter) in snapshot.catalog.parameters.indexed)
           for (final (axis, value) in parameter.values.indexed)
-            if (value.register case final info?)
+            if (value.isMissing)
+              [row, axis]
+            else if (value.register case final info?)
               [row, axis, info.sizeBytes, info.btoFlag],
       ];
       return {
@@ -112,6 +114,20 @@ class ParameterProject {
     final rows = <int, List<SigmaValue>>{};
     final seen = <(int, int)>{};
     for (final field in fields) {
+      if (field case [int row, int axis]
+          when row >= 0 &&
+              row < catalog.parameters.length &&
+              axis >= 0 &&
+              axis < catalog.axes.length &&
+              catalog.parameters[row].values[axis].csvText.isEmpty &&
+              seen.add((row, axis))) {
+        final values = rows.putIfAbsent(
+          row,
+          () => [...catalog.parameters[row].values],
+        );
+        values[axis] = SigmaValue.missing();
+        continue;
+      }
       if (field case [int row, int axis, final size, final flag]
           when row >= 0 &&
               row < catalog.parameters.length &&

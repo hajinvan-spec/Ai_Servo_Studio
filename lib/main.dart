@@ -352,6 +352,24 @@ class _StudioShellState extends State<_StudioShell> {
                                 ? () =>
                                       _gateway.currentState?.readUsbParameters()
                                 : null,
+                            onWriteUsb:
+                                _gateway.currentState?.canWriteUsbSnapshot(
+                                      snapshot,
+                                    ) ==
+                                    true
+                                ? (number, expected, value) async {
+                                    final gateway = _gateway.currentState;
+                                    if (gateway == null || snapshot == null) {
+                                      return 'USB 연결을 확인하세요.';
+                                    }
+                                    return gateway.writeUsbParameter(
+                                      snapshot,
+                                      number,
+                                      expected,
+                                      value,
+                                    );
+                                  }
+                                : null,
                           ),
                         ),
                         ExcludeFocus(
