@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../online/gateway_client.dart';
 import 'sigmawin_shell.dart';
 
+const _localGatewayAddress = 'http://127.0.0.1:8765';
+
 class GatewayWorkspace extends StatefulWidget {
   const GatewayWorkspace({super.key, required this.onConnectionChanged});
 
@@ -107,7 +109,36 @@ class GatewayWorkspaceState extends State<GatewayWorkspace> {
             style: TextStyle(fontSize: 20, color: headerBlue),
           ),
           const SizedBox(height: 8),
-          const Text('컨트롤러에 공개된 신호를 읽기 전용으로 표시합니다.'),
+          const Text(
+            'Gateway address는 게이트웨이를 실행한 컴퓨터의 HTTP(S) 주소입니다. '
+            'Gateway token은 그 게이트웨이에서 발급합니다.',
+          ),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: const Text('주소와 토큰 찾기'),
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '앱과 같은 컴퓨터에서 실행 중이면 기본 주소를 사용합니다. '
+                  '다른 컴퓨터에서 실행 중이면 운영자가 설정한 HTTPS 주소를 입력합니다. '
+                  '토큰은 실행 터미널의 Gateway token 또는 운영자가 전달한 값을 사용합니다.',
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: locked
+                      ? null
+                      : () => setState(() {
+                          _origin.text = _localGatewayAddress;
+                          _error = null;
+                        }),
+                  child: const Text('같은 컴퓨터의 기본 주소 입력'),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _origin,

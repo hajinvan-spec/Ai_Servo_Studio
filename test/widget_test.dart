@@ -191,6 +191,15 @@ void main() {
       expect(find.text('Connect through Device Gateway'), findsOneWidget);
       expect(find.text('OFFLINE').hitTestable(), findsOneWidget);
 
+      await tester.tap(find.text('주소와 토큰 찾기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('같은 컴퓨터의 기본 주소 입력'));
+      await tester.pumpAndSettle();
+      expect(find.text('http://127.0.0.1:8765'), findsOneWidget);
+      expect(find.text('OFFLINE').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('주소와 토큰 찾기'));
+      await tester.pumpAndSettle();
+
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'http://192.0.2.1:8765');
       await tester.enterText(fields.at(1), 'local_test_token_for_gateway_1234');

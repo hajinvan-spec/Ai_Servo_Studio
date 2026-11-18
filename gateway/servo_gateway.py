@@ -218,16 +218,26 @@ def main():
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument("--cert", type=Path)
     parser.add_argument("--key", type=Path)
+    parser.add_argument(
+        "--generate-token", action="store_true",
+        help="Generate and display a new token for this gateway session",
+    )
     args = parser.parse_args()
-    token = os.environ.get("SERVO_GATEWAY_TOKEN", "")
+    token = secrets.token_urlsafe(32) if args.generate_token else os.environ.get("SERVO_GATEWAY_TOKEN", "")
     if not _TOKEN.fullmatch(token):
-        parser.error("Set SERVO_GATEWAY_TOKEN to 32–128 URL-safe ASCII characters")
+        parser.error("Use --generate-token or set SERVO_GATEWAY_TOKEN to 32–128 URL-safe ASCII characters")
     try:
         data = json.loads(args.profile.read_text(encoding="utf-8-sig"))
         profile = Profile.read(data)
         tls = listener_tls(args.listen, args.cert, args.key)
         with Gateway((args.listen, args.port), profile, token, tls) as gateway:
             print(f"Gateway listening on {args.listen}:{gateway.server_port}", flush=True)
+            if args.listen == "127.0.0.1" and tls is None:
+                print(f"Gateway address: http://127.0.0.1:{gateway.server_port}", flush=True)
+            elif tls is not None:
+                print(f"Gateway address: use the TLS certificate's hostname or IP on port {gateway.server_port}", flush=True)
+            if args.generate_token:
+                print(f"Gateway token: {token}", flush=True)
             gateway.serve_forever()
     except (AttributeError, TypeError, OSError, ValueError, OverflowError) as error:
         parser.exit(2, f"Gateway setup failed: {error}\n")

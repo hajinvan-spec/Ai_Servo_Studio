@@ -1,6 +1,6 @@
-# Windows Device Gateway
+# Device Gateway
 
-**Home → Connect the SERVOPACK.**에서 게이트웨이의 HTTPS 주소와 토큰을 입력한다. 이 구현은 게이트웨이가 컨트롤러에 사전 설정된 Modbus/TCP 레지스터를 읽는 경로를 제공한다. 화면에 표시하는 컨트롤러명, 신호명, 단위와 환산은 현장 매핑에 따른다. Yaskawa는 MPiec의 Modbus/TCP 서버 설정과 IEC 주소 매핑을 공식 문서에 설명한다. [MPiec 서버 구성](https://www.yaskawa.com/downloads/search-index/details?docnum=AN.MPIEC.13&showType=details) · [MPiec 워드 순서](https://www.yaskawa.com/delegate/getAttachment?cmd=documents&documentId=TN.MPIEC.02&documentName=TN.MPIEC.02+-+Endianness+and+Byte+Swapping.pdf)
+**Home → Connect the SERVOPACK.**에서 게이트웨이 프로그램이 실행되는 컴퓨터의 주소와 게이트웨이가 발급한 토큰을 입력한다. 게이트웨이는 프로필에 설정된 컨트롤러의 Modbus/TCP 레지스터를 읽는다. 화면에 표시하는 컨트롤러명, 신호명, 단위와 환산은 현장 매핑에 따른다. [MPiec 서버 구성](https://www.yaskawa.com/downloads/search-index/details?docnum=AN.MPIEC.13&showType=details) · [MPiec 워드 순서](https://www.yaskawa.com/delegate/getAttachment?cmd=documents&documentId=TN.MPIEC.02&documentName=TN.MPIEC.02+-+Endianness+and+Byte+Swapping.pdf)
 
 ## 현장 입력
 
@@ -11,20 +11,21 @@
 
 ## 실행
 
-Python 3.10 이상이 설치된 Windows에서 프로젝트 루트 경로의 PowerShell을 연다.
+Python 3.10 이상을 사용한다. 앱을 사용하는 Mac에서 컨트롤러에 접근할 수 있다면, 설정한 `gateway/profile.json`을 준비하고 프로젝트 루트에서 아래 명령을 실행한다.
 
-```powershell
-$env:SERVO_GATEWAY_TOKEN = py -3 -c "import secrets; print(secrets.token_urlsafe(32))"
-py -3 gateway/servo_gateway.py --profile gateway/profile.json
+```sh
+python3 gateway/servo_gateway.py --profile gateway/profile.json --generate-token
 ```
 
-위 기본 모드는 게이트웨이를 실행한 같은 컴퓨터에서만 `http://127.0.0.1:8765`로 접속할 수 있다. Mac 또는 다른 PC에서 접근하려면, 운영자가 할당한 Windows 인터페이스 IPv4 주소에 바인딩하고 해당 DNS 이름 또는 IP와 일치하는 인증서·키를 지정한다.
+터미널의 `Gateway address`와 `Gateway token`을 앱에 입력하고 터미널을 실행 상태로 둔다. 기본 주소는 `http://127.0.0.1:8765`이며 같은 컴퓨터에서 접속할 때 사용한다. `--generate-token`을 사용하면 재시작할 때마다 새 토큰이 발급된다. 운영 환경에서 토큰을 별도로 관리할 경우 `--generate-token`을 생략하고 기존 `SERVO_GATEWAY_TOKEN` 환경변수를 사용한다.
+
+Windows PC에서 실행하고 Mac에서 접속하려면, Windows의 프로젝트 루트에서 PowerShell을 연다. 운영자가 할당한 Windows 인터페이스 IPv4 주소에 바인딩하고 해당 DNS 이름 또는 IP와 일치하는 인증서와 키를 지정한다.
 
 ```powershell
-py -3 gateway/servo_gateway.py --profile gateway/profile.json --listen <Windows-IPv4> --cert <certificate.pem> --key <private-key.pem>
+py -3 gateway/servo_gateway.py --profile gateway/profile.json --listen <Windows-IPv4> --cert <certificate.pem> --key <private-key.pem> --generate-token
 ```
 
-Flutter에서 `https://<게이트웨이-이름>:8765`와 같은 프로세스 토큰을 입력한다. 앱은 OS가 신뢰하는 인증서를 검증한다. 게이트웨이의 네트워크 리스너는 TLS 1.2 이상을 사용한다. 이 연결의 토큰은 앱의 소스나 로컬 설정에 저장하지 않는다. 게이트웨이에서 컨트롤러까지는 컨트롤러가 제공하는 Modbus/TCP 연결이다.
+앱에서 `https://<게이트웨이-이름>:8765`와 터미널에 출력된 토큰을 입력한다. 앱은 OS가 신뢰하는 인증서를 검증한다. 게이트웨이의 네트워크 리스너는 TLS 1.2 이상을 사용한다. 앱은 토큰을 로컬 설정에 저장하지 않는다. 게이트웨이에서 컨트롤러까지는 컨트롤러가 제공하는 Modbus/TCP 연결이다.
 
 첫 스냅샷을 받아야 `CONTROLLER ONLINE`이 표시된다. 정상 응답 후 약 1초마다 새 읽기를 시작한다. 연결이 실패하면 자동 읽기를 중지하고 마지막 값은 `Last successful sample`로 구분한다. `Retry`는 같은 세션을 재시도하고, `Disconnect`나 탭 닫기는 세션을 끝낸다.
 
